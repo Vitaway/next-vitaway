@@ -1795,5 +1795,6 @@
  "af_low_cant": "I can't eat / still low",
  "af_message_team": "Message care team",
  "af_waiting_check": "Waiting for check",
- "af_weight_waiting": "Saved. It stays out of your trend until your care team checks it."
+ "af_weight_waiting": "Saved. It stays out of your trend until your care team checks it.",
+ "chat_before_who_hours": "Your messages go to Vitaway's licensed care team, not to other members. A nurse, nutritionist, doctor or pharmacist usually replies within {hours} working hours."
 }

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useT } from "@/lib/plus/i18n";
 import { useMe } from "@/lib/plus/client/data";
+import { useCareTeam } from "@/lib/plus/client/care-team";
 import { MobileApiError, mobileRequest } from "@/lib/plus/client/api";
 import { invalidate } from "@/lib/plus/client/use-resource";
 import { HANDLE_PATTERN, acceptGuidelines, guidelinesAccepted } from "@/lib/plus/client/chat";
@@ -18,6 +19,7 @@ const para = { margin: "0 0 10px", fontSize: 14, lineHeight: 1.4, color: "var(--
 export function useChatGate() {
   const t = useT();
   const { user } = useMe();
+  const { replyHours } = useCareTeam();
   const { openLegal } = useLegal();
   const [sheet, setSheet] = useState<null | "guidelines" | "handle">(null);
   const [handleRequired, setHandleRequired] = useState(false);
@@ -35,7 +37,8 @@ export function useChatGate() {
   };
 
   const ensureGuidelines = (): Promise<boolean> => {
-    if (guidelinesAccepted()) return Promise.resolve(true);
+    // A5: once per account (server flag); the local flag stays as a fallback while /me loads or is offline.
+    if (user?.chat_terms_accepted_at || guidelinesAccepted()) return Promise.resolve(true);
     return new Promise((resolve) => {
       resolver.current = resolve;
       setSheet("guidelines");
@@ -96,9 +99,13 @@ export function useChatGate() {
         open={sheet === "guidelines"}
         title={t("chat_before_title")}
         onClose={() => finish(false)}
-        actions={<ActionButton full label={t("chat_before_agree")} onClick={() => { acceptGuidelines(); finish(true); }} />}
+        actions={<ActionButton full label={t("chat_before_agree")} onClick={() => {
+          acceptGuidelines();
+          void mobileRequest("/api/v1/mobile/auth/chat-terms", { method: "POST" }).then(() => invalidate("/me/")).catch(() => undefined);
+          finish(true);
+        }} />}
       >
-        <p style={para}>{t("chat_before_who")}</p>
+        <p style={para}>{replyHours ? t("chat_before_who_hours", { hours: replyHours }) : t("chat_before_who")}</p>
         <p style={{ ...para, fontWeight: 700 }}>{t("chat_before_emergency")}</p>
         <p style={para}>{t("chat_before_record")}</p>
         <p style={{ ...para, fontWeight: 700, whiteSpace: "pre-line" }}>{`${t("chat_before_questions")} ${CONTACT_EMAIL}\n${CONTACT_PHONE}`}</p>

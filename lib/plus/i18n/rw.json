@@ -1798,5 +1798,6 @@
  "af_low_cant": "Sinshobora kurya / biracyari hasi",
  "af_message_team": "Andikira itsinda rikwitaho",
  "af_waiting_check": "Gitegereje gusuzumwa",
- "af_weight_waiting": "Cyabitswe. Ntikizagaragara mu mbonerahamwe y’impinduka kugeza itsinda rikwitaho ricyemeje."
+ "af_weight_waiting": "Cyabitswe. Ntikizagaragara mu mbonerahamwe y’impinduka kugeza itsinda rikwitaho ricyemeje.",
+ "chat_before_who_hours": "Ubutumwa bwawe bugera ku itsinda ry'ubuvuzi rya Vitaway rifite impushya, ntibugera ku bandi banyamuryango. Umuforomo, inzobere mu mirire, muganga cyangwa umufarumasiye asubiza mu masaha {hours} y'akazi."
 }

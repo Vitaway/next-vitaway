@@ -23,9 +23,11 @@ export type CareProfessional = {
   eta: { en: string; rw: string };
   mine: boolean;
   can_message: boolean;
+  /** A4: on the clinic's on-call roster today (available all day). */
+  on_call?: boolean;
 };
 
-export type CareTeam = { mine: CareProfessional[]; on_duty: CareProfessional[]; online_count: number };
+export type CareTeam = { mine: CareProfessional[]; on_duty: CareProfessional[]; online_count: number; reply_working_hours?: number };
 
 /**
  * The care team with licence, languages and Online/Busy/Off. The Support cards and the profile sheet read it by
@@ -50,5 +52,6 @@ export function useCareTeam() {
     mine: resource.data?.mine ?? [],
     onDuty: resource.data?.on_duty ?? [],
     onlineCount: resource.data?.online_count ?? 0,
+    replyHours: resource.data?.reply_working_hours ?? null,
   };
 }
