@@ -61,6 +61,7 @@ export function AuthField({
   autoFocus?: boolean;
 }) {
   const inputId = useId();
+  const errorId = `${inputId}-error`;
   const dimmed = disabled || (readOnly && !onClick);
   const line = error ? "var(--vc-danger)" : dimmed ? navyA(0.12) : navyA(0.55);
   const common = {
@@ -73,6 +74,8 @@ export function AuthField({
     name,
     autoFocus,
     id: inputId,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? errorId : undefined,
     onKeyDown: onEnter
       ? (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
           if (e.key === "Enter" && !multiline) {
@@ -100,7 +103,7 @@ export function AuthField({
         {multiline ? <textarea rows={1} {...common} /> : <input type={type} inputMode={inputMode} autoComplete={autoComplete} {...common} />}
         {suffix}
       </label>
-      {error ? <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.3, color: "var(--vc-danger)" }}>{error}</div> : null}
+      {error ? <div id={errorId} role="alert" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.3, color: "var(--vc-danger)" }}>{error}</div> : null}
     </div>
   );
 }

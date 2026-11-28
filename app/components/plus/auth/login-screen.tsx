@@ -49,6 +49,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [hidePassword, setHidePassword] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
+  // A9: empty or invalid fields get a red outline and a message under the field; the toast is for server errors only.
+  const [idError, setIdError] = useState<string | null>(null);
+  const [pwError, setPwError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
 
@@ -70,20 +73,17 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (busy) return;
+    setIdError(null);
+    setPwError(null);
+    let idProblem: string | null = null;
     if (phoneMode) {
-      if (!isValidNationalNumber(country, identifier)) {
-        toast(t("phone_invalid"), { error: true });
-        return;
-      }
-    } else if (!identifier.trim()) {
-      toast(t("empty_email"));
-      return;
-    } else if (!EMAIL.test(identifier.trim())) {
-      toast("Please enter a valid email address", { error: true });
-      return;
-    }
-    if (!password) {
-      toast(t("empty_password"));
+      if (!isValidNationalNumber(country, identifier)) idProblem = t("phone_invalid");
+    } else if (!identifier.trim()) idProblem = t("empty_email");
+    else if (!EMAIL.test(identifier.trim())) idProblem = t("invalid_email");
+    const pwProblem = password ? null : t("empty_password");
+    if (idProblem || pwProblem) {
+      setIdError(idProblem);
+      setPwError(pwProblem);
       return;
     }
     setBusy(true);
@@ -152,6 +152,7 @@ export default function LoginScreen() {
           onClick={() => {
             setPhoneMode((value) => !value);
             setFormError(null);
+            setIdError(null);
           }}
         />
         <Gap h={22} />
@@ -169,7 +170,11 @@ export default function LoginScreen() {
           autoComplete={phoneMode ? "tel-national" : "email"}
           name={phoneMode ? "phone" : "email"}
           value={identifier}
-          onChange={setIdentifier}
+          error={idError}
+          onChange={(v) => {
+            setIdentifier(v);
+            if (idError) setIdError(null);
+          }}
         />
         <Gap h={12} />
         <AuthField
@@ -181,7 +186,11 @@ export default function LoginScreen() {
           autoComplete="current-password"
           name="password"
           value={password}
-          onChange={setPassword}
+          error={pwError}
+          onChange={(v) => {
+            setPassword(v);
+            if (pwError) setPwError(null);
+          }}
           onEnter={() => void handleLogin()}
           suffix={<EyeToggle visible={!hidePassword} onToggle={() => setHidePassword((value) => !value)} />}
         />
