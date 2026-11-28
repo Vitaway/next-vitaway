@@ -24,6 +24,7 @@ import {
   BlinkCursor,
   FUTURE_TIME_MESSAGE,
   MetricFeedbackBox,
+  SymptomsQuestion,
   MetricLogScaffold,
   NumericKeypad,
   TimePickerModal,
@@ -62,6 +63,7 @@ export default function LogGlucoseScreen() {
     return { hour: k.hour, minute: k.minute };
   });
   const jumpOf = useReadingJump();
+  const [symptoms, setSymptoms] = useState(false);
   const [confirmJump, setConfirmJump] = useState<ReadingJump | null>(null);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -137,7 +139,7 @@ export default function LogGlucoseScreen() {
     }
     setSaving(true);
     try {
-      const alert = await saveReading({ type: "glucose", name: "glucose", unit: "mg/dL", systolic: 0, diastolic: 0, latestValue: String(mg), stamp, fullness: glucoseContextFullness(context), needsCheck: confirmed || undefined });
+      const alert = await saveReading({ type: "glucose", name: "glucose", unit: "mg/dL", systolic: 0, diastolic: 0, latestValue: String(mg), stamp, fullness: glucoseContextFullness(context), needsCheck: confirmed || undefined }, { symptoms });
       // BL-148: the low-glucose warning only exists once CA-04 with a low_warning is approved; no threshold is hard-coded.
       // X3: the server's stored level drives the feedback; the old rule-based warning is only the fallback.
       const low = alert ? null : lowGlucoseWarning(clinical, mg, language);
@@ -213,6 +215,7 @@ export default function LogGlucoseScreen() {
         </div>
         <div style={{ padding: "12px 18px 0" }}>
           <MetricFeedbackBox {...feedback} />
+          <SymptomsQuestion kind="glucose" value={symptoms} onChange={setSymptoms} />
           <EmergencyLink style={{ marginTop: 10 }} />
         </div>
         <div style={{ display: "flex", alignItems: "center", padding: "14px 18px 0" }}>

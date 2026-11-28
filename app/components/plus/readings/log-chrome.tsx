@@ -338,3 +338,18 @@ export function fmtTimeOfDay(value: { hour: number; minute: number }): string {
   const h = value.hour % 12 || 12;
   return `${h}:${String(value.minute).padStart(2, "0")} ${value.hour < 12 ? "AM" : "PM"}`;
 }
+
+/** X3: "Do you have symptoms?" yes/no before saving. Yes sends symptoms: true so the server judges the reading with that in mind. */
+export function SymptomsQuestion({ kind, value, onChange }: { kind: "bp" | "glucose"; value: boolean; onChange: (v: boolean) => void }) {
+  const t = useT();
+  const question = t(kind === "bp" ? "sym_q_bp" : "sym_q_glucose");
+  return (
+    <fieldset className="vita-sym" data-testid="symptoms-question">
+      <legend>{question}</legend>
+      <div className="opts">
+        <button type="button" role="radio" aria-checked={value} className={value ? "on" : ""} onClick={() => onChange(true)}>{t("yes")}</button>
+        <button type="button" role="radio" aria-checked={!value} className={!value ? "on" : ""} onClick={() => onChange(false)}>{t("no")}</button>
+      </div>
+    </fieldset>
+  );
+}

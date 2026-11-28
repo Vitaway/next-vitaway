@@ -2821,3 +2821,8 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vita-root[data-theme="dark"] .mh-item.on { border-color: rgba(255, 255, 255, 0.35); }
 .vita-root .mh-confirm { min-height: 32px; padding: 0 12px; border-radius: 999px; background: #0b2c4d; color: #fff; font-size: 12.5px; font-weight: 800; }
 .mh-history li { flex-wrap: wrap; }
+.vita-sym { margin: 12px 0 0; padding: 0; border: 0; }
+.vita-sym legend { padding: 0; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--vc-ink); }
+.vita-sym .opts { display: flex; gap: 8px; margin-top: 8px; }
+.vita-root .vita-sym .opts button { min-width: 72px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--vc-surface); border: 1.5px solid rgba(var(--vc-navy-rgb), 0.18); font-weight: 800; color: var(--vc-ink); }
+.vita-root .vita-sym .opts button.on { background: #0b2c4d; color: #fff; border-color: #0b2c4d; }

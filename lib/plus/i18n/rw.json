@@ -1814,5 +1814,9 @@
  "mh_taken": "Yafashwe",
  "mh_pick": "Hitamo igipimo urebe hano.",
  "mh_confirm_right": "Yego, ni byo",
- "mh_confirmed": "Murakoze. Iki gipimo cyashyizwe mu mbonerahamwe y’impinduka."
+ "mh_confirmed": "Murakoze. Iki gipimo cyashyizwe mu mbonerahamwe y’impinduka.",
+ "sym_q_bp": "Ese ufite ububabare mu gatuza, kubabara umutwe bikabije, guhinduka kw’amaso cyangwa intege nke?",
+ "sym_q_glucose": "Ese wumva uri mu rujijo, uhinda umushyitsi, cyangwa ufite ibimenyetso?",
+ "yes": "Yego",
+ "no": "Oya"
 }

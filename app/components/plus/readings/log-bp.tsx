@@ -16,7 +16,7 @@ import type { StoredAlert } from "@/lib/plus/alert-feedback";
 import type { ReadingJump } from "@/lib/plus/reading-check";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { useFeedback } from "../ui/vita";
-import { FUTURE_TIME_MESSAGE, LastReadingLine, MetricFeedbackBox, MetricLogScaffold, NumericKeypad, TimePickerModal, fmtTimeOfDay, useRecentReadings, type FeedbackKind } from "./log-chrome";
+import { FUTURE_TIME_MESSAGE, LastReadingLine, MetricFeedbackBox, MetricLogScaffold, SymptomsQuestion, NumericKeypad, TimePickerModal, fmtTimeOfDay, useRecentReadings, type FeedbackKind } from "./log-chrome";
 
 type Field = "top" | "bottom" | "pulse";
 
@@ -62,6 +62,7 @@ export default function LogBpScreen() {
     return { hour: k.hour, minute: k.minute };
   });
   const jumpOf = useReadingJump();
+  const [symptoms, setSymptoms] = useState(false);
   const [confirmJump, setConfirmJump] = useState<ReadingJump | null>(null);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -130,7 +131,7 @@ export default function LogBpScreen() {
     }
     setSaving(true);
     try {
-      const alert = await saveReading({ type: "bp", name: "Blood pressure", unit: "mmHg", systolic, diastolic, latestValue: "0", stamp, fullness: 0, needsCheck: confirmed || undefined });
+      const alert = await saveReading({ type: "bp", name: "Blood pressure", unit: "mmHg", systolic, diastolic, latestValue: "0", stamp, fullness: 0, needsCheck: confirmed || undefined }, { symptoms });
       setSaved({ value: `${systolic}/${diastolic} mmHg`, status: bpStatus(clinical, systolic, diastolic, language), alert });
     } catch (error) {
       setSaving(false);
@@ -196,7 +197,10 @@ export default function LogBpScreen() {
               {t("log_how_to_measure")}
             </button>
           ) : (
-            <MetricFeedbackBox {...feedback} />
+            <>
+              <MetricFeedbackBox {...feedback} />
+              <SymptomsQuestion kind="bp" value={symptoms} onChange={setSymptoms} />
+            </>
           )}
         </div>
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 0", padding: "12px 18px 0", fontSize: 13 }}>

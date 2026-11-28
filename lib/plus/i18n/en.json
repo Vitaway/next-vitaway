@@ -1811,5 +1811,9 @@
  "mh_taken": "Taken",
  "mh_pick": "Pick a metric to see it here.",
  "mh_confirm_right": "Yes, this is right",
- "mh_confirmed": "Thanks. This reading now counts in your trend."
+ "mh_confirmed": "Thanks. This reading now counts in your trend.",
+ "sym_q_bp": "Do you have chest pain, severe headache, vision change or weakness?",
+ "sym_q_glucose": "Do you feel confused, shaky, or have symptoms?",
+ "yes": "Yes",
+ "no": "No"
 }
