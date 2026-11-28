@@ -13,6 +13,7 @@ import { useBack } from "@/lib/plus/nav";
 import { ActionButton, Avatar, CircleButton, DotSpinner, Modal, RootPortal, useFeedback } from "../ui/vita";
 import { ChatSafetyBanner, useEmergencyDial } from "../safety/safety-banners";
 import { matchSafetyWords } from "@/lib/plus/safety-words";
+import { clinicParts, clinicSameDay, clinicYesterdayYmd, clinicYmd, formatClinicHma } from "@/lib/plus/clinicTime";
 
 const NAVY = "var(--vc-navy)";
 const navyA = (a: number) => `rgba(var(--vc-navy-rgb),${a})`;
@@ -22,8 +23,9 @@ const LINE = "var(--vc-line)";
 const QUICK = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-const hma = (d: Date) => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`;
+// X1: chat times and day breaks are Kigali time on every device.
+const sameDay = clinicSameDay;
+const hma = formatClinicHma;
 
 export function readStashedRoom(id: string): Room | null {
   try {
@@ -102,9 +104,8 @@ function SheetRow({ icon, label, danger = false, onClick }: { icon: React.ReactN
 
 function DaySeparator({ day }: { day: Date }) {
   const now = new Date();
-  const y = new Date(now);
-  y.setDate(now.getDate() - 1);
-  const label = sameDay(day, now) ? "Today" : sameDay(day, y) ? "Yesterday" : day.getFullYear() === now.getFullYear() ? `${DAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}` : `${day.getDate()} ${MONTHS[day.getMonth()]} ${day.getFullYear()}`;
+  const k = clinicParts(day);
+  const label = clinicYmd(day) === clinicYmd(now) ? "Today" : clinicYmd(day) === clinicYesterdayYmd(now) ? "Yesterday" : k.year === clinicParts(now).year ? `${DAYS[k.weekday]} ${k.day} ${MONTHS[k.month - 1]}` : `${k.day} ${MONTHS[k.month - 1]} ${k.year}`;
   return (
     <div style={{ display: "flex", alignItems: "center", padding: "14px 20px" }}>
       <span style={{ flex: 1, height: 1, background: LINE }} />

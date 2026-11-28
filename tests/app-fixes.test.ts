@@ -153,3 +153,11 @@ test("X3: the app reads the stored level, never computes one", () => {
   assert.equal(needsTopCard("care_team"), false);
   assert.equal(alertTone("above_target"), "warn");
 });
+
+import { formatClinicHma, clinicSameDay } from "../lib/plus/clinicTime.ts";
+
+test("X1: chat times and day breaks follow Kigali, not the device", () => {
+  assert.equal(formatClinicHma("2026-11-27T08:00:00Z"), "10:00 AM");
+  assert.equal(formatClinicHma("2026-11-27T22:30:00Z"), "12:30 AM");
+  assert.equal(clinicSameDay(new Date("2026-11-27T21:30:00Z"), new Date("2026-11-27T23:30:00Z")), false);
+});

@@ -83,3 +83,21 @@ export function clinicNowFields(): { year: number; month: number; day: number; h
 export function wallStampIsFuture(stamp: Date): boolean {
   return clinicWallToDate(stamp.getFullYear(), stamp.getMonth() + 1, stamp.getDate(), stamp.getHours(), stamp.getMinutes()).getTime() > Date.now();
 }
+
+/** Same Kigali calendar day? */
+export function clinicSameDay(a: Date, b: Date): boolean {
+  return clinicYmd(a) === clinicYmd(b);
+}
+
+/** "h:mm AM/PM" on the Kigali clock (chat bubbles). */
+export function formatClinicHma(at: Date | string | number): string {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = clinicParts(d);
+  return `${p.hour % 12 || 12}:${p2(p.minute)} ${p.hour < 12 ? "AM" : "PM"}`;
+}
+
+/** The Kigali calendar day before today ("YYYY-MM-DD"). */
+export function clinicYesterdayYmd(now: Date = new Date()): string {
+  return clinicYmd(new Date(now.getTime() - 86_400_000));
+}

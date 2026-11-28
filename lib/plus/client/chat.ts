@@ -5,6 +5,7 @@ import { MobileApiError, apiUrl, asList, errorMessage, mobileRequest } from "./a
 import { useResource } from "./use-resource";
 import { apiBase } from "../auth-api";
 import { loadPlusSession } from "../session";
+import { clinicParts, clinicSameDay, clinicYesterdayYmd, clinicYmd, formatClinicHma } from "../clinicTime";
 
 /* ───────── Rooms (support_page.dart Room) ───────── */
 
@@ -175,14 +176,13 @@ export async function createRoom(members: Array<Record<string, unknown>>): Promi
 
 /** room_time in support_page.dart */
 export function roomTime(at: Date): string {
+  // X1: Kigali clock and Kigali calendar days.
   const now = new Date();
-  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-  if (same(at, now)) return `${at.getHours() % 12 || 12}:${String(at.getMinutes()).padStart(2, "0")} ${at.getHours() < 12 ? "AM" : "PM"}`;
-  const y = new Date(now);
-  y.setDate(now.getDate() - 1);
-  if (same(at, y)) return "Yesterday";
-  if ((now.getTime() - at.getTime()) / 86_400_000 < 7) return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][at.getDay()];
-  return `${at.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][at.getMonth()]}`;
+  const k = clinicParts(at);
+  if (clinicSameDay(at, now)) return formatClinicHma(at);
+  if (clinicYmd(at) === clinicYesterdayYmd(now)) return "Yesterday";
+  if ((now.getTime() - at.getTime()) / 86_400_000 < 7) return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][k.weekday];
+  return `${k.day} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][k.month - 1]}`;
 }
 
 /* ───────── Messages (chat_models.dart) ───────── */

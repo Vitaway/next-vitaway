@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLanguage } from "@/lib/plus/i18n";
 import { mobileRequest } from "@/lib/plus/client/api";
 import { invalidate } from "@/lib/plus/client/use-resource";
+import { clinicYmd } from "@/lib/plus/clinicTime";
 import { useInsight } from "@/lib/plus/client/insights";
 import { AppBar, Skeleton, cx, useFeedback } from "../ui/vita";
 
@@ -13,7 +14,7 @@ type Habit = { type: HabitType; label: string; unit: string; value: number; goal
 
 /** Today's date as the backend keys daily totals (Kigali, UTC+2). */
 export function kigaliToday(now = new Date()): string {
-  return new Date(now.getTime() + 2 * 3600_000).toISOString().slice(0, 10);
+  return clinicYmd(now);
 }
 
 /** Water and steps add up through the day; sleep is one number for last night. */

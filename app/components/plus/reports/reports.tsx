@@ -12,6 +12,7 @@ import { listMealPhotos } from "@/lib/plus/meal-photos";
 import { addVisitQuestion, removeVisitQuestion, shareWithCareTeam, useVisitQuestions } from "@/lib/plus/client/reports";
 import { ActionButton, AppBar, HubLinks, Skeleton, cx, useFeedback } from "../ui/vita";
 import { ILLU_TINT, Illu } from "../ui/vita-icons";
+import { formatClinicDate, formatClinicTime } from "@/lib/plus/clinicTime";
 
 type Kind = "week" | "month" | "bp";
 type Report = { title: string; period: string; lines: string[]; kpis: Array<[string, string]>; head: string[]; rows: string[][]; empty: string | null };
@@ -40,15 +41,15 @@ function useReport(kind: Kind): { report: Report | null; loading: boolean } {
   const loading = [bp, glu, wt, meds, act].some((r) => r.loading && !r.data) || meals.loading;
   if (loading) return { report: null, loading: true };
   const b = bp.data, g = glu.data, w = wt.data, m = meds.data, a = act.data;
-  const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(language === "rw" ? "rw-RW" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const fmtDate = (ms: number) => formatClinicDate(new Date(ms), language === "rw" ? "rw-RW" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
   const range = `${fmtDate(Date.now() - (period - 1) * DAY)} – ${fmtDate(Date.now())}`;
   const bpAvg = b?.average ? `${b.average.s}/${b.average.d}` : "—";
   const readings = (b?.count ?? 0) + (g?.count ?? 0) + (w?.count ?? 0);
 
   if (kind === "bp") {
     const rows = (b?.points ?? []).slice().reverse().slice(0, 14).map((p) => [
-      new Date(p.at).toLocaleDateString(language === "rw" ? "rw-RW" : "en-GB", { weekday: "short", day: "numeric", month: "short" }),
-      new Date(p.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+      formatClinicDate(new Date(p.at), language === "rw" ? "rw-RW" : "en-GB", { weekday: "short", day: "numeric", month: "short" }),
+      formatClinicTime(p.at),
       `${p.s}/${p.d}`,
       p.band ? L(p.band.chip) : "—",
     ]);

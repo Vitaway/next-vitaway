@@ -5,14 +5,15 @@ import { useLanguage } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { roomDisplayName, roomPicture, useRooms, type Room } from "@/lib/plus/client/chat";
 import { Avatar, cx } from "../ui/vita";
+import { clinicSameDay, formatClinicDate, formatClinicTime } from "@/lib/plus/clinicTime";
 
 function when(at: Date | null, lang: string) {
   if (!at) return "";
   const now = new Date();
-  if (at.toDateString() === now.toDateString()) return at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (clinicSameDay(at, now)) return formatClinicTime(at);
   const days = Math.floor((now.getTime() - at.getTime()) / 86_400_000);
-  if (days < 7) return at.toLocaleDateString(lang === "rw" ? "rw-RW" : "en-GB", { weekday: "short" });
-  return at.toLocaleDateString(lang === "rw" ? "rw-RW" : "en-GB", { day: "numeric", month: "short" });
+  if (days < 7) return formatClinicDate(at, lang === "rw" ? "rw-RW" : "en-GB", { weekday: "short" });
+  return formatClinicDate(at, lang === "rw" ? "rw-RW" : "en-GB", { day: "numeric", month: "short" });
 }
 
 /** Desktop: the member's conversations beside the open chat, like any messaging app. Hidden on phones. */

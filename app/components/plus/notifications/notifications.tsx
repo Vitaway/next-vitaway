@@ -11,6 +11,7 @@ import { TimePickerModal } from "../readings/log-chrome";
 import { ActionButton, AppBar, CenterSpinner, CircleButton, EmptyState, Modal, useFeedback } from "../ui/vita";
 import { REMINDER_SETTINGS_EVENT } from "@/lib/plus/web-notifications";
 import { BrowserNotificationRow } from "../reminders/notification-permission";
+import { formatClinicDate } from "@/lib/plus/clinicTime";
 
 const navyA = (a: number) => `rgba(var(--vc-navy-rgb),${a})`;
 
@@ -102,7 +103,7 @@ function formatDelta(value: string, t: (k: string) => string): string {
   const now = new Date();
   const hours = Math.floor((now.getTime() - parsed.getTime()) / 3_600_000);
   if (hours >= 0 && hours < 24) return `${hours} ${t("hm_hours_ago")}`;
-  return parsed.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return formatClinicDate(parsed, "en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
 /* ───────── Screen ───────── */

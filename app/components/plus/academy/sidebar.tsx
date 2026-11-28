@@ -16,6 +16,7 @@ import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useResource } from "@/lib/plus/client/use-resource";
 import { CenterSpinner } from "../ui/vita";
 import { useAcademyText } from "./text";
+import { formatClinicDate } from "@/lib/plus/clinicTime";
 
 type Text = ReturnType<typeof useAcademyText>;
 type Tab = "lessons" | "progress" | "resources" | "notes" | "workbook" | "saved";
@@ -363,7 +364,7 @@ function NotesPanel({ menu, current, reloadMenu }: { menu: CourseMenu; current: 
       {menu.notes.length ? (
         menu.notes.map((n) => (
           <div key={n.id} className="acs-note">
-            <small>{new Date(n.created_at).toLocaleDateString(language === "rw" ? "fr-RW" : "en-GB", { day: "numeric", month: "short" })} · {menu.sections.find((s) => s.id === n.section_id)?.title ?? menu.short}</small>
+            <small>{formatClinicDate(new Date(n.created_at), language === "rw" ? "fr-RW" : "en-GB", { day: "numeric", month: "short" })} · {menu.sections.find((s) => s.id === n.section_id)?.title ?? menu.short}</small>
             <p>{n.text}</p>
             <button type="button" className="acs-note-del" aria-label="Delete note" onClick={async () => { await deleteNote(n.id).catch(() => undefined); reloadMenu(); }}>
               <Trash size={14} color="currentColor" />
