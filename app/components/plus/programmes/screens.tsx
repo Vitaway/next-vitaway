@@ -188,6 +188,26 @@ export function ProgrammeDetailScreen({ code }: { code: string }) {
         <AppBar title={t("safety_title")} onBack={() => setAsking(null)} />
         <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px 28px" }} data-testid="safety-questions">
           <p style={{ margin: "4px 2px 16px", fontSize: 14, lineHeight: 1.45, color: navyA(0.65) }}>{t("safety_intro")}</p>
+          <button
+            type="button"
+            data-testid="safety-none"
+            onClick={() => setAnswers({ pregnant: "no", under18: "no", eatingDisorder: "no", kidneyDisease: "no", insulin: "no" })}
+            style={{
+              width: "100%",
+              marginBottom: 14,
+              padding: "14px 16px",
+              borderRadius: 12,
+              fontSize: 15,
+              fontWeight: 800,
+              textAlign: "left",
+              border: Object.values(answers).every((v) => v === "no") ? "2px solid var(--vc-navy)" : `1px solid ${navyA(0.18)}`,
+              background: Object.values(answers).every((v) => v === "no") ? "var(--vc-tile-mint)" : "var(--vc-surface)",
+              color: "var(--vc-ink)",
+            }}
+          >
+            {t("safety_none_apply")}
+            <span style={{ display: "block", marginTop: 2, fontSize: 13, fontWeight: 600, color: navyA(0.6) }}>{t("safety_none_apply_hint")}</span>
+          </button>
           {safetyQuestions(p.asksInsulin).map((q) => (
             <Card key={q.field} padding={16} style={{ marginBottom: 12 }}>
               <p style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 700, color: "var(--vc-ink)" }}>{t(q.key)}</p>

@@ -745,6 +745,12 @@ export function AboutScreen() {
           </div>
           <div style={{ margin: "18px 0 10px", textAlign: "center", fontSize: 15, fontWeight: 800, color: "var(--vc-navy)" }}>{t("follow_us")}</div>
           <SocialRow />
+          <p style={{ margin: "18px 0 0", textAlign: "center", fontSize: 12.5, color: "var(--vc-muted)" }}>
+            {t("foot_built_by")}{" "}
+            <a href="https://keyypress.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: "var(--vc-muted)" }}>
+              Keyypress
+            </a>
+          </p>
         </Card>
       </div>
     </Page>

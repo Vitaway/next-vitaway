@@ -94,19 +94,20 @@ export function useChatGate() {
     <>
       <Modal
         open={sheet === "guidelines"}
-        title="Before you chat"
-        actions={<ActionButton full label="Agree and continue" onClick={() => { acceptGuidelines(); finish(true); }} />}
+        title={t("chat_before_title")}
+        onClose={() => finish(false)}
+        actions={<ActionButton full label={t("chat_before_agree")} onClick={() => { acceptGuidelines(); finish(true); }} />}
       >
-        <p style={para}>Messages you send can be reported. A coach can remove one that breaks these rules.</p>
-        <p style={para}>You can report a message or block someone from the message menu. Blocking stops new messages both ways.</p>
-        <p style={para}>In Community, people see the name you choose, not your real name.</p>
-        <p style={{ ...para, fontWeight: 700, whiteSpace: "pre-line" }}>{`Questions: ${CONTACT_EMAIL}\n${CONTACT_PHONE}`}</p>
+        <p style={para}>{t("chat_before_who")}</p>
+        <p style={{ ...para, fontWeight: 700 }}>{t("chat_before_emergency")}</p>
+        <p style={para}>{t("chat_before_record")}</p>
+        <p style={{ ...para, fontWeight: 700, whiteSpace: "pre-line" }}>{`${t("chat_before_questions")} ${CONTACT_EMAIL}\n${CONTACT_PHONE}`}</p>
         <button
           type="button"
           onClick={() => openLegal("privacy")}
           style={{ padding: 0, border: "none", background: "none", cursor: "pointer", fontSize: 14, fontWeight: 600, color: "var(--vc-teal-ink)" }}
         >
-          Privacy policy
+          {t("privacy_policy")}
         </button>
       </Modal>
       <Modal open={sheet === "handle"} title={t(handleRequired ? "community_setup_title" : "community_handle")} onClose={() => finish(false)}>

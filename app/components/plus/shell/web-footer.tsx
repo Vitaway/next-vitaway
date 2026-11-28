@@ -53,9 +53,6 @@ export default function WebFooter() {
             <button type="button" onClick={() => openLegal("terms")}>{t("terms_of_use")}</button>
             <button type="button" onClick={() => push("/account/contact")}>{t("contact_us_title")}</button>
           </nav>
-          <a className="built" href="https://keyypress.com" target="_blank" rel="noopener noreferrer">
-            {t("foot_built_by")} <b>Keyypress</b>
-          </a>
         </div>
       </div>
     </footer>
