@@ -82,6 +82,7 @@ export function ProviderCard({ coach, kind, pro, isYours, onOpen }: Shared & { o
       <ProviderPhoto url={coach.profile.profile_picture || pro?.avatar_url} size={76} status={status} ring={isYours} />
       <span className="vita-pro-name">{name}</span>
       <span className="vita-pro-role">{role}</span>
+      {pro?.on_call ? <span className="vita-oncall-tag">{t("care_on_call")}</span> : null}
       {verified ? (
         <span className="vita-pro-verified">
           <ShieldTick size={13} color="currentColor" />
@@ -107,6 +108,7 @@ export function ProviderRow({ coach, kind, pro, onOpen, onMessage, onBook, busy 
         <ProviderPhoto url={coach.profile.profile_picture || pro?.avatar_url} size={46} status={status} ring={false} />
         <span className="tx">
           <b>{name}</b>
+          {pro?.on_call ? <span className="vita-oncall-tag">{t("care_on_call")}</span> : null}
           <span className="role">
             {role}
             {verified ? (
