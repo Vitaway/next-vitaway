@@ -261,7 +261,7 @@ export function parseFood(raw: unknown): FoodOption {
     group_code: str(o.group_code),
     preparation: str(o.preparation),
     per_100g: { kcal: n(per.kcal), protein_g: n(per.protein_g), carbs_g: n(per.carbs_g), fat_g: n(per.fat_g), fibre_g: n(per.fibre_g), sodium_mg: n(per.sodium_mg), sugars_g: n(per.sugars_g) },
-    source: o.source === "mirafood" ? "mirafood" : "fallback",
+    source: o.source === "mirafood" || o.source === "mirafood_admin" ? "mirafood" : "fallback",
     verified: o.verified === true,
     label: o.label === "unverified" || o.label === "provisional" ? o.label : null,
     trust: TRUSTS.includes(String(o.trust)) ? (o.trust as FoodTrust) : null,
