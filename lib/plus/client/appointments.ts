@@ -2,6 +2,7 @@
 
 import { appointmentEnd, appointmentStart, type Appointment } from "./data";
 import { MONTHS_SHORT } from "../format";
+import { clinicParts, formatClinicTime } from "../clinicTime";
 
 export type FullAppointment = Appointment & {
   user?: number;
@@ -32,18 +33,17 @@ export function isMissed(a: Appointment): boolean {
 
 export const isClosed = (a: Appointment) => ["COMPLETED", "CANCELED", "EXPIRED", "RESCHEDULED"].includes(a.status);
 
-/** MMM dd, y */
+/** MMM dd, y, for a Kigali calendar day ("YYYY-MM-DD") or an instant. */
 export function fmtMMMddY(raw: string): string {
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return raw;
-  return `${MONTHS_SHORT[d.getMonth()]} ${String(d.getDate()).padStart(2, "0")}, ${d.getFullYear()}`;
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  const p = day ? { year: Number(day[1]), month: Number(day[2]), day: Number(day[3]) } : clinicParts(new Date(raw));
+  if (!p.year || Number.isNaN(p.month)) return raw;
+  return `${MONTHS_SHORT[p.month - 1]} ${String(p.day).padStart(2, "0")}, ${p.year}`;
 }
 
-/** DateFormat.Hm of the local clock. */
+/** HH:mm on the Kigali clock (X1). */
 export function fmtClock(raw: string): string {
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return formatClinicTime(raw);
 }
 
 export { appointmentStart, appointmentEnd };

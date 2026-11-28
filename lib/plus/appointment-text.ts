@@ -1,4 +1,6 @@
 /** appointment_text.dart (BL-103): "Tue 10 Nov · 10:00" over "Grace, nutritionist · clinic". */
+import { clinicParts, formatClinicTime } from "./clinicTime";
+
 type Lang = "en" | "rw";
 
 const PLACEHOLDER_NAMES = new Set(["platform", "clinic", "vitaway", "admin", "staff", "coach", "test", "user", "null", "none"]);
@@ -38,9 +40,9 @@ export function specialityLabel(raw: unknown, lang: Lang): string | null {
 }
 
 export function appointmentCardText(a: { start: Date; firstName?: string | null; speciality?: unknown; clinic: boolean; lang: Lang }): { title: string; subtitle: string } {
-  const two = (n: number) => String(n).padStart(2, "0");
-  // English short day and month in both languages, like the app.
-  const title = `${DAYS[a.start.getDay()]} ${a.start.getDate()} ${MONTHS[a.start.getMonth()]} · ${two(a.start.getHours())}:${two(a.start.getMinutes())}`;
+  // English short day and month in both languages, like the app. Kigali time (X1).
+  const k = clinicParts(a.start);
+  const title = `${DAYS[k.weekday]} ${k.day} ${MONTHS[k.month - 1]} · ${formatClinicTime(a.start)}`;
   const name = appointmentPersonName(a.firstName);
   const role = specialityLabel(a.speciality, a.lang);
   const who = name === null ? (a.lang === "rw" ? "Itsinda ryawe ry’ubuvuzi" : "Your care team") : role === null ? name : `${name}, ${role}`;

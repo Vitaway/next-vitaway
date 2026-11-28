@@ -2,7 +2,8 @@
 
 import { asList, fetchProtectedBlob, fetchUrlBlob, mobileRequest } from "./api";
 import { invalidate, useResource } from "./use-resource";
-import { MONTHS, MONTHS_SHORT, fmtLongDay, sameDay } from "../format";
+import { MONTHS, MONTHS_SHORT, fmtLongDay } from "../format";
+import { clinicYmd } from "../clinicTime";
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 
@@ -94,12 +95,16 @@ export function useProgressNotes() {
 
 /** health_metrics.dart formatDateString: Today / Tomorrow / EEEE, d MMMM */
 export function relativeDayLabel(raw: string, t: (key: string) => string): string {
-  const at = new Date(raw);
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  const at = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)) : new Date(raw);
   if (Number.isNaN(at.getTime())) return raw;
-  const now = new Date();
-  if (sameDay(at, now)) return t("hm_today");
-  if (sameDay(at, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) return t("hm_tomorrow");
-  return fmtLongDay(at);
+  // Compare Kigali calendar days (X1): the day string has no zone, an instant is read on the Kigali clock.
+  const ymd = m ? `${m[1]}-${m[2]}-${m[3]}` : clinicYmd(at);
+  const today = clinicYmd();
+  if (ymd === today) return t("hm_today");
+  const [ty, tm, td] = today.split("-").map(Number);
+  if (ymd === new Date(Date.UTC(ty, tm - 1, td + 1)).toISOString().slice(0, 10)) return t("hm_tomorrow");
+  return fmtLongDay(new Date(Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)), 12)));
 }
 
 /* ───────── Meal plans (meals/meal_plans.dart) ───────── */

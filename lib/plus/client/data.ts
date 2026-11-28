@@ -3,6 +3,7 @@
 import { asList, mobileRequest } from "./api";
 import { useResource } from "./use-resource";
 import type { HealthMetric } from "../health";
+import { clinicParts, clinicWallToDate } from "../clinicTime";
 
 /* ───────── Me ───────── */
 
@@ -165,19 +166,24 @@ export type Appointment = {
   cancel_reason?: string | null;
 };
 
-/** Mirrors `_appointmentStart`: the day from reservation_day, the clock from start_time. */
-export function appointmentStart(item: Appointment): Date {
-  const clock = new Date(item.start_time);
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(item.reservation_day ?? "");
+/**
+ * The day from reservation_day, the clock from start_time, both read in Kigali time (X1), returned as the real
+ * instant. Show it with formatClinicTime / clinicParts, never with the device-local getters.
+ */
+function clinicInstant(day: string | null | undefined, clockIso: string): Date {
+  const clock = new Date(clockIso);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(day ?? "");
   if (!match || Number.isNaN(clock.getTime())) return clock;
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), clock.getHours(), clock.getMinutes());
+  const c = clinicParts(clock);
+  return clinicWallToDate(Number(match[1]), Number(match[2]), Number(match[3]), c.hour, c.minute);
+}
+
+export function appointmentStart(item: Appointment): Date {
+  return clinicInstant(item.reservation_day, item.start_time);
 }
 
 export function appointmentEnd(item: Appointment): Date {
-  const clock = new Date(item.end_time);
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(item.reservation_day ?? "");
-  if (!match || Number.isNaN(clock.getTime())) return clock;
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), clock.getHours(), clock.getMinutes());
+  return clinicInstant(item.reservation_day, item.end_time);
 }
 
 export function useAppointments() {
