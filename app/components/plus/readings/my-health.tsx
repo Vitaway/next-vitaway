@@ -4,6 +4,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowDown2, ArrowRight3, Heart, Messages2, Add } from "@/lib/plus/icons";
 import { useLanguage, useT } from "@/lib/plus/i18n";
+import { mobileRequest } from "@/lib/plus/client/api";
+import { invalidate } from "@/lib/plus/client/use-resource";
 import { useMetrics } from "@/lib/plus/client/data";
 import { useTodayMedications, markDose } from "@/lib/plus/client/meds";
 import { useInsight } from "@/lib/plus/client/insights";
@@ -48,6 +50,20 @@ function ReadingPanel({ type, latest, alert, history, trend }: { type: "glucose"
   const { push } = usePlusPaths();
   const openLog = useOpenQuickLog();
   const week = useMemo(() => currentWeek(trend, type).filter((m): m is HealthMetric => m !== null && hasMetricReading(m)), [trend, type]);
+  const { toast } = useFeedback();
+  const [confirming, setConfirming] = useState<number | null>(null);
+  // A3: the member says "yes, this is right"; the reading then joins the trend.
+  const confirm = async (id: number) => {
+    setConfirming(id);
+    try {
+      await mobileRequest(`/api/v1/mobile/observations/${id}/confirm`, { method: "POST" });
+      invalidate("/api/v1/mobile/health/metrics", "/api/v1/mobile/insights", "/api/v1/mobile/observations");
+      toast(t("mh_confirmed"));
+    } catch {
+      toast(t("network_error"), { error: true });
+    }
+    setConfirming(null);
+  };
   const last5 = useMemo(
     () => history.filter((m) => m.type === type).map((m) => ({ m, at: parseStamp(m.last_updated) })).filter((r): r is { m: HealthMetric; at: Date } => r.at !== null).sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 5),
     [history, type],
@@ -77,6 +93,11 @@ function ReadingPanel({ type, latest, alert, history, trend }: { type: "glucose"
               <b>{readingText(m)}</b>
               <span>{fmtListTime(at)}</span>
               {m.needs_check ? <em className="mh-wait">{t("af_waiting_check")}</em> : null}
+              {m.needs_check && m.observation_id ? (
+                <button type="button" className="mh-confirm" disabled={confirming === m.observation_id} onClick={() => void confirm(m.observation_id!)}>
+                  {t("mh_confirm_right")}
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>

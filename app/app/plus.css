@@ -2819,3 +2819,5 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vita-root .mh-take { min-height: 40px; padding: 0 18px; border-radius: 999px; background: #f47c20; color: #fff; font-weight: 800; }
 @media (max-width: 380px) { .mh-actions { grid-template-columns: 1fr; } }
 .vita-root[data-theme="dark"] .mh-item.on { border-color: rgba(255, 255, 255, 0.35); }
+.vita-root .mh-confirm { min-height: 32px; padding: 0 12px; border-radius: 999px; background: #0b2c4d; color: #fff; font-size: 12.5px; font-weight: 800; }
+.mh-history li { flex-wrap: wrap; }

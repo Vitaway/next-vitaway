@@ -1809,5 +1809,7 @@
  "mh_habits_n": "{n} logged today",
  "mh_habits_none": "Not logged yet",
  "mh_taken": "Taken",
- "mh_pick": "Pick a metric to see it here."
+ "mh_pick": "Pick a metric to see it here.",
+ "mh_confirm_right": "Yes, this is right",
+ "mh_confirmed": "Thanks. This reading now counts in your trend."
 }

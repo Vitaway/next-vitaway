@@ -1812,5 +1812,7 @@
  "mh_habits_n": "{n} byanditswe uyu munsi",
  "mh_habits_none": "Nta cyanditswe",
  "mh_taken": "Yafashwe",
- "mh_pick": "Hitamo igipimo urebe hano."
+ "mh_pick": "Hitamo igipimo urebe hano.",
+ "mh_confirm_right": "Yego, ni byo",
+ "mh_confirmed": "Murakoze. Iki gipimo cyashyizwe mu mbonerahamwe y’impinduka."
 }
