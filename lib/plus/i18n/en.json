@@ -841,7 +841,7 @@
  "learn_articles": "Articles",
  "care_people_title": "Your care team",
  "care_people_sub": "The people who look after you. Tap someone to see their licence and message or book them.",
- "care_team_empty": "Your care team will appear here once you are assigned a coach or nutritionist.",
+ "care_team_empty": "We're assigning your nutritionist. This usually takes 1 working day.",
  "care_on_duty": "On duty now",
  "care_online_count": "{n} online now",
  "care_on_duty_empty": "Nobody in this group is on duty right now.",
@@ -1043,9 +1043,9 @@
   "meal_photos_add": "Send a meal photo",
   "meal_photos_retake": "Send a new photo",
   "meal_photos_empty_title": "No meal photos yet",
-  "meal_photos_empty_body": "Send a photo of a meal so your care team can look at it. This is not scored in the app and it is not dietary advice.",
+  "meal_photos_empty_body": "Send a photo of your meal. You'll see an estimate right away, and your nutritionist checks it.",
   "meal_photos_load_error": "Could not load your meal photos",
-  "meal_photos_compose_notice": "Your care team will look at this photo. The app does not score meals or tell you what to eat.",
+  "meal_photos_compose_notice": "Your care team will look at this photo. You'll see an estimate of the foods, and your nutritionist checks it.",
   "meal_photos_choose": "Add a photo",
   "meal_photos_camera": "Camera",
   "meal_photos_library": "Library",
@@ -1771,5 +1771,11 @@
  "mr_drink_tea": "Tea",
  "mr_drink_milk": "Milk",
  "mr_ask_add": "Ask MiraFood to add “{name}”",
- "mr_asked_done": "Thanks, the food team will look at it"
+ "mr_asked_done": "Thanks, the food team will look at it",
+ "loading_data": "Loading",
+ "mr_estimate_waiting": "Estimate – waiting for coach check",
+ "onb_have_account": "I already have an account – Sign in",
+ "reading_check_text": "Is this right? Last time: {value} on {date}",
+ "reading_check_edit": "Edit",
+ "reading_check_save_anyway": "Save anyway"
 }

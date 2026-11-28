@@ -843,7 +843,7 @@
  "learn_articles": "Inyandiko",
  "care_people_title": "Itsinda rikwitaho",
  "care_people_sub": "Abantu bakwitaho. Kanda ku muntu urebe uruhushya rwe, umwandikire cyangwa ufate gahunda.",
- "care_team_empty": "Itsinda rikwitaho rizagaragara hano umaze guhabwa umutoza cyangwa inzobere mu mirire.",
+ "care_team_empty": "Turimo kuguhitiramo umuhanga mu mirire. Bisanzwe bimara umunsi 1 w’akazi. (Inyandiko ntarasuzumwa.)",
  "care_on_duty": "Bari ku kazi ubu",
  "care_online_count": "{n} bari ku murongo ubu",
  "care_on_duty_empty": "Nta muntu wo muri iri tsinda uri ku kazi ubu.",
@@ -1046,9 +1046,9 @@
   "meal_photos_add": "Ohereza ifoto y’ibiryo",
   "meal_photos_retake": "Ohereza ifoto nshya",
   "meal_photos_empty_title": "Nta mafoto y’ibiryo arahari",
-  "meal_photos_empty_body": "Ohereza ifoto y’ibiryo kugira ngo itsinda ryawe ry’ubuvuzi riyirebe. Porogaramu ntiragereka amafoto kandi si inama z’imirire. (Inyandiko ntarasuzumwa.)",
+  "meal_photos_empty_body": "Ohereza ifoto y’ifunguro ryawe. Ubona ikigereranyo ako kanya, kandi umuhanga mu mirire arakigenzura. (Inyandiko ntarasuzumwa.)",
   "meal_photos_load_error": "Ntibishoboye gufungura amafoto y’ibiryo",
-  "meal_photos_compose_notice": "Itsinda ryawe ry’ubuvuzi ni ryo rizareba iyi foto. Porogaramu ntiragereka ibiryo cyangwa igufasha kugena ibyo kurya. (Inyandiko ntarasuzumwa.)",
+  "meal_photos_compose_notice": "Itsinda ryawe ry’ubuvuzi rizareba iyi foto. Ubona ikigereranyo cy’ibiryo, kandi umuhanga mu mirire arakigenzura. (Inyandiko ntarasuzumwa.)",
   "meal_photos_choose": "Ongeraho ifoto",
   "meal_photos_camera": "Kamera",
   "meal_photos_library": "Biblioyoteki",
@@ -1774,5 +1774,11 @@
  "mr_drink_tea": "Icyayi",
  "mr_drink_milk": "Amata",
  "mr_ask_add": "Saba MiraFood kongeraho “{name}”",
- "mr_asked_done": "Murakoze, itsinda ry’ibiribwa rirabirebera"
+ "mr_asked_done": "Murakoze, itsinda ry’ibiribwa rirabirebera",
+ "loading_data": "Birimo gufungura",
+ "mr_estimate_waiting": "Ikigereranyo – gitegereje isuzuma ry’umutoza",
+ "onb_have_account": "Mfite konti – Injira",
+ "reading_check_text": "Ni byo? Ubushize: {value} ku wa {date}",
+ "reading_check_edit": "Hindura",
+ "reading_check_save_anyway": "Bika uko biri"
 }

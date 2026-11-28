@@ -146,7 +146,9 @@ html:has(.vita-root[data-theme="dark"]) body {
 
 .vita-page { min-height: 100dvh; display: flex; flex-direction: column; }
 .vita-scroll { flex: 1; padding: 4px 20px 32px; }
-.vita-scroll.with-dock { padding-bottom: calc(env(safe-area-inset-bottom) + 104px); }
+/* Room under the last line for the tab bar (~72px) and the round + beside it, plus a gap (A1). */
+:root { --vita-dock-space: calc(env(safe-area-inset-bottom, 0px) + 132px); }
+.vita-scroll.with-dock { padding-bottom: var(--vita-dock-space); }
 
 /* App bar */
 .vita-appbar {
@@ -2732,3 +2734,29 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
   .vita-legal-titles h2 { font-size: 17px; }
   .vita-legal-foot .vita-btn { flex: 1; }
 }
+
+/* Loading skeletons (A1): shown while the first request runs, never an empty-state sentence. */
+@keyframes vh-skel { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+.vh-skel { animation: vh-skel 1.3s ease-in-out infinite; }
+.vita-root .vh-skel-tile { min-height: 176px; border-top-color: transparent; background: var(--vc-surface-muted, rgba(var(--vc-navy-rgb), 0.06)); }
+.vh-skel-line { width: 56%; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.22); }
+@media (prefers-reduced-motion: reduce) { .vh-skel { animation: none; } }
+
+/* A4: names, roles and status lines on the Care Team rows wrap to two lines; never an ellipsis at 375px. */
+.vita-pro-row-main .tx b,
+.vita-pro-row-main .role,
+.vita-pro-row-main .eta {
+  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.vita-pro-row-main .role, .vita-pro-row-main .eta { display: block; }
+.vita-pro-row-main .eta i { display: inline-block; margin-right: 6px; vertical-align: middle; }
+.vita-pro-row { align-items: center; }
+
+/* A9: step 1 sign-in link; a coloured placeholder disc until the illustration has arrived (no blank circle). */
+.vita-root .ob-have { width: 100%; margin-top: 6px; text-decoration: underline; text-underline-offset: 3px; color: var(--vc-ink); }
+.ob-disc { transition: background 0.25s; }
+.ob-stage[data-ready="no"] .ob-disc { background: linear-gradient(135deg, #f47c20, #ffb27a); opacity: 0.55; animation: vh-skel 1.3s ease-in-out infinite; }
+.ob-illu { transition: opacity 0.25s; }
+.ob-stage[data-ready="no"] .ob-illu { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ob-stage[data-ready="no"] .ob-disc { animation: none; } }

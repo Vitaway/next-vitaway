@@ -471,7 +471,7 @@ export default function HomeScreen() {
   const { dark } = useTheme();
   const { push } = usePlusPaths();
   const { user } = useMe();
-  const { metrics } = useMetrics();
+  const { metrics, loading: metricsLoading } = useMetrics();
   const { unread } = useNotifications();
   const { all: appointments } = useAppointments();
   const { list: reminders } = useReminders();
@@ -629,7 +629,7 @@ export default function HomeScreen() {
             <SectionHead title={t("home_this_week")} action={t("see_all")} onAction={() => push("/metrics")} style={{ margin: "24px 0 10px" }} />
             <div className="vh-tiles">
               {metricCards.map(({ type }) => (
-                <div key={type} className="vh-tile-cell">{tile(type)}</div>
+                <div key={type} className="vh-tile-cell">{metricsLoading ? <div className="vh-tile vh-skel-tile vh-skel" role="status" aria-busy="true" aria-label={t("loading_data")} /> : tile(type)}</div>
               ))}
             </div>
             <NumbersCard types={metricCards.map((m) => m.type)} onOpen={(type) => push(`/metrics/${type}`)} />
@@ -684,10 +684,13 @@ export default function HomeScreen() {
     }
   };
   // Web: some sections move to the right rail. Phones keep the programme's order through CSS `order`.
+  // The trial card sits right after "This week" on phones (never above the health data): sections take even
+  // `order` values, the card the odd one after the metrics block.
+  const metricsAt = sections.indexOf("metrics");
   const sectionNodes = sections.map((section, index) => {
     const node = renderSection(section);
     const el = isValidElement(node) ? (node as React.ReactElement<{ style?: React.CSSProperties }>) : null;
-    return { rail: RAIL_SECTIONS.includes(section), node: el ? cloneElement(el, { style: { ...(el.props.style ?? {}), order: index } }) : node };
+    return { rail: RAIL_SECTIONS.includes(section), node: el ? cloneElement(el, { style: { ...(el.props.style ?? {}), order: index * 2 } }) : node };
   });
   const weekCutoff = Date.now() - 7 * 86_400_000;
   const weekCount = metrics.filter((m) => (parseStamp(m.last_updated)?.getTime() ?? 0) >= weekCutoff).length;
@@ -695,7 +698,7 @@ export default function HomeScreen() {
   const hello = first ? `${t("hello")}, ${first}!` : `${t("hello")}!`;
 
   return (
-    <div className="vita-home vh" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 104px)" }}>
+    <div className="vita-home vh" style={{ paddingBottom: "var(--vita-dock-space)" }}>
       <div className="vita-home-top" style={{ position: "relative" }}>
         <div className="vita-home-hero vh-band" style={{ background: "#003E48", borderRadius: "0 0 28px 28px", padding: "calc(env(safe-area-inset-top) + 14px) 18px 22px" }}>
           <div className="vh-toprow" style={{ display: "flex", alignItems: "center" }}>
@@ -724,7 +727,7 @@ export default function HomeScreen() {
               <h1 className="vh-hello">
                 {hello} <span className="vita-wave" aria-hidden>👋</span>
               </h1>
-              <p className="vh-weekline">{weekLine}</p>
+              {metricsLoading ? <p className="vh-weekline vh-skel-line vh-skel" role="status" aria-busy="true" aria-label={t("loading_data")} /> : <p className="vh-weekline">{weekLine}</p>}
               {orgName ? <span className="vh-org">{discount > 0 ? t("org_discount", { name: orgName, percent: discount }) : t("org_with", { name: orgName })}</span> : null}
             </div>
             <div className="vh-glance" aria-label={t("home_glance_title")}>
@@ -753,7 +756,7 @@ export default function HomeScreen() {
             </span>
             <ArrowRight3 size={18} color="currentColor" />
           </button>
-          <div className="vh-subwrap" style={{ order: -1 }}>
+          <div className="vh-subwrap" style={{ order: metricsAt >= 0 ? metricsAt * 2 + 1 : -1 }}>
             <SubscriptionBanner onClick={() => push("/plans")} />
           </div>
           {sectionNodes.filter((n) => n.rail).map((n) => n.node)}
