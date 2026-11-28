@@ -8,7 +8,7 @@ import Link from "next/link";
 import "./academy.css";
 import { useMemo, useState } from "react";
 import { ArrowRight3, Book1, Calendar1, Edit2, Lock, Message, TickCircle } from "@/lib/plus/icons";
-import { academyKeys, fetchAcademyHome, fetchLibrary, fetchMenu, formatOpensOn, type AcademyHome, type CourseMenu, type LibraryCourse } from "@/lib/plus/academy";
+import { academyKeys, fetchAcademyHome, fetchLibrary, fetchMenu, formatOpensOn, opensWeekday, type AcademyHome, type CourseMenu, type LibraryCourse } from "@/lib/plus/academy";
 import { useLanguage } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useResource } from "@/lib/plus/client/use-resource";
@@ -46,7 +46,7 @@ export function MyProgrammeBlock({ home }: { home: AcademyHome }) {
         <div className="ac-hero-tx">
           <span className="ac-hero-kicker">{T.myProgramme} · {p.title}</span>
           <h2>{p.theme ?? p.title}</h2>
-          <p>{T.itemsDone(p.totals.done, p.totals.total)}</p>
+          <p>{T.itemsWeek(p.week_items.filter((x) => x.done).length, p.week_items.length)}</p>
           <div className="ac-bar light"><i style={{ width: `${p.totals.pct}%` }} /></div>
           {p.continue ? (
             <button type="button" className="ac-btn primary block" onClick={() => open(p.continue!.item_id, p.continue!.page)}>
@@ -58,7 +58,7 @@ export function MyProgrammeBlock({ home }: { home: AcademyHome }) {
 
       <div className="ac-tiles">
         <div className="ac-tile"><b>{p.current_week}/12</b><span>{T.weeks}</span></div>
-        <div className="ac-tile"><b>{p.totals.pct}%</b><span>{T.complete}</span></div>
+        <div className="ac-tile"><b>{p.totals.done}/{p.totals.total}</b><span>{T.itemsCourse}</span></div>
         <div className="ac-tile"><b>{p.quiz_average == null ? "–" : `${p.quiz_average}%`}</b><span>{T.quizAverage}</span></div>
         <div className="ac-tile"><b>{p.status === "completed" ? "1/1" : "0/1"}</b><span>{T.certificate}</span></div>
       </div>
@@ -95,7 +95,7 @@ export function MyProgrammeBlock({ home }: { home: AcademyHome }) {
                 </button>
               ))}
             </div>
-            <p className="ac-muted ac-small">{next ? T.nextOpens(next.week, formatOpensOn(next.opens_on, language)) : T.allOpen}</p>
+            <p className="ac-muted ac-small">{next ? T.nextOpens(next.week, formatOpensOn(next.opens_on, language), T.weekdayLong[opensWeekday(p.weeks.filter((w) => w.state === "locked").map((w) => w.opens_on)) ?? 1]) : T.allOpen}</p>
           </div>
           <button type="button" className="ac-lib-row" onClick={() => push("/learn/library")}>
             <span className="ac-lib-ic"><Book1 size={22} color="currentColor" /></span>

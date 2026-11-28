@@ -3,6 +3,7 @@
  * Course → section → item → page → block. Members only ever receive published versions.
  */
 import { mobileRequest } from "./client/api";
+import { formatClinicDate, weekdayOfYmd } from "./clinicTime";
 
 const BASE = "/api/v1/mobile/academy";
 
@@ -114,8 +115,20 @@ export function richLines(text: string): Array<{ kind: "p"; text: string } | { k
 export const quizScore = (questions: Question[], answers: number[]) =>
   questions.length ? Math.round((answers.filter((a, i) => a === questions[i]?.a).length / questions.length) * 100) : 0;
 
+/**
+ * Weekday (0 = Sunday) on which new weeks open, read from the opening dates the server's unlock rule produced,
+ * so the "A new week opens every ..." sentence can never disagree with the dates beside it.
+ */
+export function opensWeekday(dates: Array<string | null | undefined>): number | null {
+  for (const d of dates) {
+    const w = d ? weekdayOfYmd(d) : null;
+    if (w !== null) return w;
+  }
+  return null;
+}
+
 export function formatOpensOn(date: string | null, lang: string): string {
   if (!date) return "";
-  const d = new Date(`${date}T00:00:00`);
-  return d.toLocaleDateString(lang === "rw" ? "fr-RW" : "en-GB", { weekday: "short", day: "numeric", month: "short" });
+  // A calendar date with no zone; shown the same on every device (X1).
+  return formatClinicDate(date.slice(0, 10), lang === "rw" ? "fr-RW" : "en-GB");
 }

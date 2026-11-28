@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown2, Book1, Calendar1, Chart, DocumentText, Edit2, Lock, MdChevronLeft, MdClose, NoteText, Save2, TickCircle, Trash } from "@/lib/plus/icons";
-import { academyKeys, addNote, deleteNote, fetchAcademyHome, formatOpensOn, type AcademyItem, type CourseMenu, type MenuItem, type MenuSection } from "@/lib/plus/academy";
+import { academyKeys, addNote, deleteNote, fetchAcademyHome, formatOpensOn, opensWeekday, type AcademyItem, type CourseMenu, type MenuItem, type MenuSection } from "@/lib/plus/academy";
 import { useLanguage } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useResource } from "@/lib/plus/client/use-resource";
@@ -70,6 +70,13 @@ export function CourseSidebar({ menu, current, page, drawer, onClose, onHide, on
   const weeks = menu?.sections.filter((s) => s.week && s.week >= 1 && s.week <= 12).length ?? 0;
   const wk = current.section.week;
   const sub = wk && wk >= 1 && wk <= 12 && weeks ? T.weekOf(wk, weeks) : current.section.title;
+  // The week's own progress ("0 of 8 items this week"); the course total sits in the Progress tab and the stats row.
+  const weekItems = useMemo(() => {
+    const sec = menu?.sections.find((s) => s.items.some((i) => i.id === current.id));
+    if (!sec) return null;
+    const live = sec.items.filter((i) => i.live);
+    return { done: live.filter((i) => i.done).length, total: live.length };
+  }, [menu, current.id]);
   const workbooks = useMemo(() => (menu ? menu.sections.flatMap((s) => s.items.filter((i) => i.type === "workbook").map((i) => ({ s, i }))) : []), [menu]);
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; show: boolean }[] = [
@@ -98,7 +105,7 @@ export function CourseSidebar({ menu, current, page, drawer, onClose, onHide, on
           <div className="acs-head-tx">
             <h2>{current.course.short}</h2>
             <p>{sub}</p>
-            {menu ? <small>{T.itemsDone(menu.totals.done, menu.totals.total)}</small> : null}
+            {menu ? <small>{weekItems ? T.itemsWeek(weekItems.done, weekItems.total) : T.itemsDone(menu.totals.done, menu.totals.total)}</small> : null}
           </div>
         </div>
       </header>
@@ -226,7 +233,7 @@ function LessonsPanel({ menu, current, page, onPage, onOpen }: { menu: CourseMen
         <section className="acs-soon">
           <div className="acs-soon-head">
             <span className="acs-badge"><Lock size={15} color="currentColor" /></span>
-            <span className="acs-wk-tx"><b>{T.comingUp}</b><small>{T.comingUpSub}</small></span>
+            <span className="acs-wk-tx"><b>{T.comingUp}</b><small>{T.comingUpSub(T.weekdayLong[opensWeekday(locked.map((s) => s.opens_on)) ?? 1])}</small></span>
           </div>
           <ul>
             {locked.map((s) => (
@@ -279,7 +286,7 @@ function ProgressPanel({ menu }: { menu: CourseMenu }) {
     <div className="acs-prog">
       <div className="acs-prog-card">
         <b>{menu.totals.pct}%</b>
-        <span>{T.itemsDone(menu.totals.done, menu.totals.total)}</span>
+        <span>{menu.totals.done} / {menu.totals.total} {T.itemsCourse}</span>
         <div className="ac-bar"><i style={{ width: `${menu.totals.pct}%` }} /></div>
       </div>
       {menu.sections.map((s) => {

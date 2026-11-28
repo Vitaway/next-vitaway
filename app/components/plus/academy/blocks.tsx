@@ -60,14 +60,9 @@ export function BlockView({ block, path, ctx }: { block: Block; path: string; ct
               <source src={url} />
               {block.captions_url ? <track kind="captions" src={S(block.captions_url)} srcLang="en" label="English" default /> : null}
             </video>
-          ) : (
-            <div className="ac-video ac-video-soon">
-              <Art scene={weekScene(item.section.week)} label={T.videoSoon} />
-              <span className="ac-video-chip">{T.videoSoon}</span>
-            </div>
-          )}
+          ) : null}
           <details className="ac-transcript" open={!url}>
-            <summary>{T.transcript}{block.dur ? ` · ${S(block.dur)}` : ""}</summary>
+            <summary>{url ? T.transcript : T.readLabel}{block.dur ? ` · ${S(block.dur)}` : ""}</summary>
             <Rich text={R("script", S(block.script))} />
           </details>
         </div>
