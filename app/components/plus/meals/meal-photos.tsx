@@ -432,7 +432,7 @@ export function MealPhotoDetailScreen({ id }: { id: number }) {
                 {!food.verified ? <span style={{ fontSize: 13, fontWeight: 700, color: "var(--vc-muted)" }}>{t("mr_unverified")}</span> : null}
               </div>
             ))}
-            <div style={{ marginTop: 8, fontSize: 13, color: "var(--vc-muted)" }}>{photo.status === "reviewed" ? `${t("mr_estimate_badge")} · ${t("mr_checked_foods")}` : t("mr_estimate_badge")}</div>
+            <div style={{ marginTop: 8, fontSize: 13, color: "var(--vc-muted)" }}>{photo.status === "reviewed" ? `${t("mr_estimate_badge")} · ${t("mr_checked_foods")}` : t("mr_estimate_waiting")}</div>
             {photo.changes.length ? (
               <div data-testid="meal-changes" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed var(--vc-line)" }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-chip-orange-ink)" }}>{t("mr_changes_title")}</div>
