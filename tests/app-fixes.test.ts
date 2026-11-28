@@ -102,3 +102,41 @@ test("Onboarding plan fields match the backend contract (BL-151)", () => {
   assert.deepEqual(r.times, ["7:5"]);
   assert.deepEqual(r.repeatDays, ["Daily"]);
 });
+
+import { clinicWallToDate, formatClinicTime, clinicYmd, weekdayOfYmd } from "../lib/plus/clinicTime.ts";
+
+test("X1: 2026-11-27T08:00:00Z shows 10:00 whatever the device zone is (run with TZ=America/New_York)", () => {
+  const at = new Date("2026-11-27T08:00:00Z");
+  assert.equal(formatClinicTime(at), "10:00");
+  assert.equal(formatClinicTime("2026-11-27T22:30:00Z"), "00:30");
+  assert.equal(clinicYmd("2026-11-27T22:30:00Z"), "2026-11-28");
+});
+
+test("X1: Kigali wall time converts back to the UTC instant", () => {
+  assert.equal(clinicWallToDate(2026, 11, 27, 10, 0).toISOString(), "2026-11-27T08:00:00.000Z");
+  assert.equal(weekdayOfYmd("2026-12-02"), 3);
+});
+
+import { readingJump } from "../lib/plus/reading-check.ts";
+
+test("A2: weight over 5 kg from a reading in the last 7 days asks first; older or smaller does not", () => {
+  const now = new Date("2026-11-27T10:00:00");
+  const day = (n: number) => new Date(now.getTime() - n * 86_400_000);
+  const w = (kg: string, at: Date) => ({ type: "weight", systolic: null, latest_value: kg, at });
+  assert.equal(readingJump("weight", 250, [w("78", day(2))], now)?.lastText, "78 kg");
+  assert.equal(readingJump("weight", 82, [w("78", day(2))], now), null);
+  assert.equal(readingJump("weight", 250, [w("78", day(9))], now), null);
+  assert.equal(readingJump("weight", 250, [], now), null);
+});
+
+test("A2: systolic over 40 mmHg and glucose over 150 mg/dL within 24 h ask first", () => {
+  const now = new Date("2026-11-27T10:00:00");
+  const hoursAgo = (n: number) => new Date(now.getTime() - n * 3_600_000);
+  const bp = { type: "bp", systolic: 120, diastolic: 80, latest_value: "0", at: hoursAgo(30) };
+  assert.equal(readingJump("bp", 170, [bp], now)?.lastText, "120/80 mmHg");
+  assert.equal(readingJump("bp", 150, [bp], now), null);
+  const g = (at: Date) => ({ type: "glucose", systolic: null, latest_value: "100", at });
+  assert.equal(readingJump("glucose", 300, [g(hoursAgo(5))], now)?.lastText, "100 mg/dL");
+  assert.equal(readingJump("glucose", 300, [g(hoursAgo(30))], now), null);
+  assert.equal(readingJump("glucose", 240, [g(hoursAgo(5))], now), null);
+});

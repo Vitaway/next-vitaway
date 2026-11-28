@@ -7,9 +7,12 @@ import { useBack } from "@/lib/plus/nav";
 import { latestByType } from "@/lib/plus/health";
 import { useMetrics } from "@/lib/plus/client/data";
 import { saveReading } from "@/lib/plus/client/readings";
+import { clinicNowFields, wallStampIsFuture } from "@/lib/plus/clinicTime";
+import type { ReadingJump } from "@/lib/plus/reading-check";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { useFeedback } from "../ui/vita";
 import ReadingSaved from "../safety/reading-saved";
+import { ConfirmReadingSheet, useReadingJump } from "./confirm-reading";
 import { DateLine, FUTURE_TIME_MESSAGE, LastReadingLine, MetricFeedbackBox, MetricLogScaffold, NumericKeypad, TimeChip, TimePickerModal, type FeedbackKind } from "./log-chrome";
 
 /** Keypad entry for kilograms: up to 3 digits and one decimal place (82.4). */
@@ -31,8 +34,17 @@ export default function LogWeightScreen() {
   const back = useBack();
   const { toast } = useFeedback();
   const { metrics } = useMetrics();
-  const [day, setDay] = useState(() => new Date());
-  const [time, setTime] = useState(() => ({ hour: new Date().getHours(), minute: new Date().getMinutes() }));
+  // X1: the day and time start from Kigali "now", whatever the device clock says.
+  const [day, setDay] = useState(() => {
+    const k = clinicNowFields();
+    return new Date(k.year, k.month - 1, k.day);
+  });
+  const [time, setTime] = useState(() => {
+    const k = clinicNowFields();
+    return { hour: k.hour, minute: k.minute };
+  });
+  const jumpOf = useReadingJump();
+  const [confirmJump, setConfirmJump] = useState<ReadingJump | null>(null);
   const [picking, setPicking] = useState(false);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -52,7 +64,7 @@ export default function LogWeightScreen() {
   const feedback = ((): { kind: FeedbackKind; title: string; body: string } => {
     if (!text) return { kind: "info", title: "", body: t("wt_empty_tip") };
     if (kg === null) return { kind: "bad", title: t("check_the_numbers"), body: t("wt_range") };
-    if (stamp.getTime() > Date.now()) return { kind: "bad", title: t("check_the_numbers"), body: FUTURE_TIME_MESSAGE };
+    if (wallStampIsFuture(stamp)) return { kind: "bad", title: t("check_the_numbers"), body: FUTURE_TIME_MESSAGE };
     if (change !== null && Math.abs(change) > WEIGHT_JUMP_KG) return { kind: "warn", title: t("wt_jump_title"), body: t("wt_jump_body", { change: fmtChange(change), last: previous!.toFixed(1) }) };
     return { kind: "ok", title: t("wt_ready"), body: change !== null ? t("wt_change_since", { change: fmtChange(change) }) : t("wt_first") };
   })();
@@ -60,16 +72,24 @@ export default function LogWeightScreen() {
 
   const onKey = useCallback((key: string) => setText((cur) => weightKeypadAppend(cur, key)), []);
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (saving || kg === null) return;
-    if (stamp.getTime() > Date.now()) {
+    if (wallStampIsFuture(stamp)) {
       toast(FUTURE_TIME_MESSAGE, { error: true });
       return;
+    }
+    // A2: a big change since a recent weigh-in is checked with the member first.
+    if (!confirmed) {
+      const jump = jumpOf("weight", kg);
+      if (jump) {
+        setConfirmJump(jump);
+        return;
+      }
     }
     setSaving(true);
     const stored = kg === Math.round(kg) ? kg.toFixed(0) : kg.toFixed(1);
     try {
-      await saveReading({ type: "weight", name: "Weight", unit: "Kg", systolic: 0, diastolic: 0, latestValue: stored, stamp, fullness: 0 });
+      await saveReading({ type: "weight", name: "Weight", unit: "Kg", systolic: 0, diastolic: 0, latestValue: stored, stamp, fullness: 0, needsCheck: confirmed || undefined });
       setSaved({ value: `${kg.toFixed(1)} kg`, note: change !== null ? { title: fmtChange(change), body: t("wt_saved_change", { last: previous!.toFixed(1) }) } : { title: t("wt_saved_first_title"), body: t("wt_saved_first") } });
     } catch (error) {
       setSaving(false);
@@ -80,7 +100,7 @@ export default function LogWeightScreen() {
   if (saved) return <ReadingSaved kind="weight" value={saved.value} status={null} note={saved.note} onDone={back} />;
 
   return (
-    <MetricLogScaffold photoType="weight" metricType="weight" title={t("add_weight")} icon={<Weight size={17} color="currentColor" />} saveLabel={t("save")} loading={saving} onSave={canSave ? save : undefined}>
+    <MetricLogScaffold photoType="weight" metricType="weight" title={t("add_weight")} icon={<Weight size={17} color="currentColor" />} saveLabel={t("save")} loading={saving} onSave={canSave ? () => void save() : undefined}>
       <div style={{ padding: "8px 0 12px" }}>
         <div style={{ padding: "0 18px" }}>
           <DateLine value={day} onChange={setDay} />
@@ -103,6 +123,14 @@ export default function LogWeightScreen() {
         <div style={{ height: 12 }} />
         <NumericKeypad showDecimal onKey={onKey} onSubmit={canSave ? () => void save() : undefined} />
       </div>
+      <ConfirmReadingSheet
+        jump={confirmJump}
+        onEdit={() => setConfirmJump(null)}
+        onSaveAnyway={() => {
+          setConfirmJump(null);
+          void save(true);
+        }}
+      />
       <TimePickerModal open={picking} value={time} onClose={() => setPicking(false)} onPick={setTime} />
     </MetricLogScaffold>
   );

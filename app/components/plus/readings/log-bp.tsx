@@ -8,8 +8,11 @@ import { BP_PULSE_MAX, BP_PULSE_MIN, bpFieldComplete, bpFieldMax, bpKeypadAppend
 import { bpStatus, type ReadingStatus } from "@/lib/plus/clinical-rules";
 import { useClinicalConfig } from "@/lib/plus/client/clinical-config";
 import ReadingSaved from "../safety/reading-saved";
+import { ConfirmReadingSheet, useReadingJump } from "./confirm-reading";
 import { EmergencyLink } from "../safety/emergency-link";
 import { saveReading } from "@/lib/plus/client/readings";
+import { clinicNowFields, wallStampIsFuture } from "@/lib/plus/clinicTime";
+import type { ReadingJump } from "@/lib/plus/reading-check";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { useFeedback } from "../ui/vita";
 import { FUTURE_TIME_MESSAGE, LastReadingLine, MetricFeedbackBox, MetricLogScaffold, NumericKeypad, TimePickerModal, fmtTimeOfDay, useRecentReadings, type FeedbackKind } from "./log-chrome";
@@ -53,13 +56,18 @@ export default function LogBpScreen() {
   const [bottom, setBottom] = useState("");
   const [pulse, setPulse] = useState("");
   const [focus, setFocus] = useState<Field>("top");
-  const [time, setTime] = useState(() => ({ hour: new Date().getHours(), minute: new Date().getMinutes() }));
+  const [time, setTime] = useState(() => {
+    const k = clinicNowFields();
+    return { hour: k.hour, minute: k.minute };
+  });
+  const jumpOf = useReadingJump();
+  const [confirmJump, setConfirmJump] = useState<ReadingJump | null>(null);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const stamp = useMemo(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), time.hour, time.minute);
+    const k = clinicNowFields();
+    return new Date(k.year, k.month - 1, k.day, time.hour, time.minute);
   }, [time]);
   const systolic = top ? Number.parseInt(top, 10) : null;
   const diastolic = bottom ? Number.parseInt(bottom, 10) : null;
@@ -71,7 +79,7 @@ export default function LogBpScreen() {
     if (pair) return pair;
     const p = pulse ? Number.parseInt(pulse, 10) : null;
     if (pulse && (p === null || Number.isNaN(p) || p < BP_PULSE_MIN || p > BP_PULSE_MAX)) return t("bp_err_pulse_range", { min: BP_PULSE_MIN, max: BP_PULSE_MAX });
-    if (stamp.getTime() > Date.now()) return FUTURE_TIME_MESSAGE;
+    if (wallStampIsFuture(stamp)) return FUTURE_TIME_MESSAGE;
     return null;
   }, [top, bottom, pulse, systolic, diastolic, stamp, t]);
 
@@ -110,11 +118,18 @@ export default function LogBpScreen() {
     [focus, top, bottom, pulse],
   );
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (!canSave || saving || systolic === null || diastolic === null) return;
+    if (!confirmed) {
+      const jump = jumpOf("bp", systolic);
+      if (jump) {
+        setConfirmJump(jump);
+        return;
+      }
+    }
     setSaving(true);
     try {
-      await saveReading({ type: "bp", name: "Blood pressure", unit: "mmHg", systolic, diastolic, latestValue: "0", stamp, fullness: 0 });
+      await saveReading({ type: "bp", name: "Blood pressure", unit: "mmHg", systolic, diastolic, latestValue: "0", stamp, fullness: 0, needsCheck: confirmed || undefined });
       setSaved({ value: `${systolic}/${diastolic} mmHg`, status: bpStatus(clinical, systolic, diastolic, language) });
     } catch (error) {
       setSaving(false);
@@ -137,8 +152,8 @@ export default function LogBpScreen() {
           setBottom("");
           setPulse("");
           setFocus("top");
-          const now = new Date();
-          setTime({ hour: now.getHours(), minute: now.getMinutes() });
+          const k = clinicNowFields();
+          setTime({ hour: k.hour, minute: k.minute });
         }}
       />
     );
@@ -151,7 +166,7 @@ export default function LogBpScreen() {
       icon={<Activity size={17} color="currentColor" />}
       saveLabel={t("save_reading")}
       loading={saving}
-      onSave={canSave ? save : undefined}
+      onSave={canSave ? () => void save() : undefined}
       saveHint={!top || !bottom ? t("bp_save_hint") : null}
     >
       <div style={{ padding: "8px 0 12px" }}>
@@ -194,6 +209,14 @@ export default function LogBpScreen() {
         <div style={{ height: 12 }} />
         <NumericKeypad onKey={onKey} onNext={nextField} onSubmit={canSave ? () => void save() : undefined} />
       </div>
+      <ConfirmReadingSheet
+        jump={confirmJump}
+        onEdit={() => setConfirmJump(null)}
+        onSaveAnyway={() => {
+          setConfirmJump(null);
+          void save(true);
+        }}
+      />
       <TimePickerModal open={picking} value={time} onClose={() => setPicking(false)} onPick={setTime} />
     </MetricLogScaffold>
   );

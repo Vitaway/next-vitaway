@@ -15,6 +15,8 @@ import {
   type GlucoseContext,
 } from "@/lib/plus/health";
 import { saveReading } from "@/lib/plus/client/readings";
+import { clinicNowFields, wallStampIsFuture } from "@/lib/plus/clinicTime";
+import type { ReadingJump } from "@/lib/plus/reading-check";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { useFeedback } from "../ui/vita";
 import {
@@ -32,6 +34,7 @@ import LowGlucoseCrisis from "./low-glucose";
 import { glucoseStatus, lowGlucoseWarning, type ReadingStatus } from "@/lib/plus/clinical-rules";
 import { useClinicalConfig } from "@/lib/plus/client/clinical-config";
 import ReadingSaved from "../safety/reading-saved";
+import { ConfirmReadingSheet, useReadingJump } from "./confirm-reading";
 import { EmergencyLink } from "../safety/emergency-link";
 
 function suggestContext(now: Date): GlucoseContext {
@@ -53,16 +56,20 @@ export default function LogGlucoseScreen() {
   const [digits, setDigits] = useState("");
   const [context, setContext] = useState<GlucoseContext>(() => suggestContext(new Date()));
   const [yesterday, setYesterday] = useState(false);
-  const [time, setTime] = useState(() => ({ hour: new Date().getHours(), minute: new Date().getMinutes() }));
+  const [time, setTime] = useState(() => {
+    const k = clinicNowFields();
+    return { hour: k.hour, minute: k.minute };
+  });
+  const jumpOf = useReadingJump();
+  const [confirmJump, setConfirmJump] = useState<ReadingJump | null>(null);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [crisis, setCrisis] = useState<{ mgDl: number; title: string; message: string } | null>(null);
   const suggested = suggestContext(new Date());
 
   const stamp = useMemo(() => {
-    const now = new Date();
-    const day = yesterday ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : now;
-    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.hour, time.minute);
+    const k = clinicNowFields();
+    return new Date(k.year, k.month - 1, k.day - (yesterday ? 1 : 0), time.hour, time.minute);
   }, [yesterday, time]);
 
   const mgValue = useMemo(() => {
@@ -77,7 +84,7 @@ export default function LogGlucoseScreen() {
     if (mgValue < GLUCOSE_MG_MIN || mgValue > GLUCOSE_MG_MAX) {
       return isMmol ? "Meters read between 1.1 and 33.3 mmol/L." : "Meters read between 20 and 600 mg/dL.";
     }
-    if (stamp.getTime() > Date.now()) return FUTURE_TIME_MESSAGE;
+    if (wallStampIsFuture(stamp)) return FUTURE_TIME_MESSAGE;
     return null;
   }, [mgValue, isMmol, stamp]);
 
@@ -117,12 +124,19 @@ export default function LogGlucoseScreen() {
     setUnit(isMmol ? "mg" : "mmol");
   };
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (!canSave || saving || mgValue === null) return;
-    setSaving(true);
     const mg = Math.round(mgValue);
+    if (!confirmed) {
+      const jump = jumpOf("glucose", mg);
+      if (jump) {
+        setConfirmJump(jump);
+        return;
+      }
+    }
+    setSaving(true);
     try {
-      await saveReading({ type: "glucose", name: "glucose", unit: "mg/dL", systolic: 0, diastolic: 0, latestValue: String(mg), stamp, fullness: glucoseContextFullness(context) });
+      await saveReading({ type: "glucose", name: "glucose", unit: "mg/dL", systolic: 0, diastolic: 0, latestValue: String(mg), stamp, fullness: glucoseContextFullness(context), needsCheck: confirmed || undefined });
       // BL-148: the low-glucose warning only exists once CA-04 with a low_warning is approved; no threshold is hard-coded.
       const low = lowGlucoseWarning(clinical, mg, language);
       if (low) {
@@ -137,7 +151,7 @@ export default function LogGlucoseScreen() {
   };
 
   if (crisis !== null) return <LowGlucoseCrisis mgDl={crisis.mgDl} title={crisis.title} message={crisis.message} onDone={back} />;
-  if (saved) return <ReadingSaved kind="glucose" value={saved.value} status={saved.status} onDone={back} onMeasureAgain={() => { setSaved(null); setSaving(false); setDigits(""); setYesterday(false); const now = new Date(); setTime({ hour: now.getHours(), minute: now.getMinutes() }); }} />;
+  if (saved) return <ReadingSaved kind="glucose" value={saved.value} status={saved.status} onDone={back} onMeasureAgain={() => { setSaved(null); setSaving(false); setDigits(""); setYesterday(false); const k = clinicNowFields(); setTime({ hour: k.hour, minute: k.minute }); }} />;
 
 
   return (
@@ -148,7 +162,7 @@ export default function LogGlucoseScreen() {
       icon={<Bluetooth size={17} color="currentColor" />}
       saveLabel={t("save_reading")}
       loading={saving}
-      onSave={canSave ? save : undefined}
+      onSave={canSave ? () => void save() : undefined}
       saveHint={!digits ? t("glucose_save_hint") : null}
     >
       <div style={{ padding: "4px 0 12px" }}>
@@ -211,6 +225,14 @@ export default function LogGlucoseScreen() {
         <div style={{ height: 10 }} />
         <NumericKeypad showDecimal={isMmol} onKey={onKey} onSubmit={canSave ? () => void save() : undefined} />
       </div>
+      <ConfirmReadingSheet
+        jump={confirmJump}
+        onEdit={() => setConfirmJump(null)}
+        onSaveAnyway={() => {
+          setConfirmJump(null);
+          void save(true);
+        }}
+      />
       <TimePickerModal open={picking} value={time} onClose={() => setPicking(false)} onPick={setTime} />
     </MetricLogScaffold>
   );
