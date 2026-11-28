@@ -1,7 +1,7 @@
-import LogWeightScreen from "@/app/components/plus/readings/log-weight";
+import RedirectTo from "@/app/components/plus/readings/redirect";
 
-export const metadata = { title: "Weight" };
+export const metadata = { title: "weight" };
 
 export default function Page() {
-  return <LogWeightScreen />;
+  return <RedirectTo path="/metrics?open=weight&log=1" />;
 }

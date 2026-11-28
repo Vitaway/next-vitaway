@@ -1,7 +1,7 @@
-import AllMetricsScreen from "@/app/components/plus/readings/all-metrics";
+import MyHealthScreen from "@/app/components/plus/readings/my-health";
 
-export const metadata = { title: "Your numbers" };
+export const metadata = { title: "My Health" };
 
 export default function Page() {
-  return <AllMetricsScreen />;
+  return <MyHealthScreen />;
 }

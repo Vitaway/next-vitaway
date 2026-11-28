@@ -49,7 +49,7 @@ export function MetricLogScaffold({
         title={title}
         actions={
           metricType ? (
-            <CircleButton label={t("log_history")} onClick={() => push(`/metrics/${metricType}`)}>
+            <CircleButton label={t("log_history")} onClick={() => push(`/metrics?open=${metricType}`)}>
               <Clock size={18} color="currentColor" />
             </CircleButton>
           ) : null
@@ -135,7 +135,7 @@ function RecentReadings({ type }: { type: "bp" | "glucose" | "weight" }) {
       ) : (
         <p className="empty">{t("log_recent_empty")}</p>
       )}
-      <button type="button" onClick={() => push(`/metrics/${type}`)}>{t("log_history")} →</button>
+      <button type="button" onClick={() => push(`/metrics?open=${type}`)}>{t("log_history")} →</button>
     </div>
   );
 }

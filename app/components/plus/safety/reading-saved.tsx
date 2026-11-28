@@ -123,7 +123,7 @@ export default function ReadingSaved({
         ) : (
           <>
             {level === "care_team" ? <ActionButton full label={t("af_message_team")} icon={<Messages2 size={16} color="currentColor" />} onClick={() => push("/care")} /> : null}
-            {kind ? <ActionButton full tone={level === "care_team" ? "white" : undefined} label={t("rs_see_trend")} icon={<Chart size={16} color="currentColor" />} onClick={() => push(`/metrics/${kind}`)} /> : null}
+            {kind ? <ActionButton full tone={level === "care_team" ? "white" : undefined} label={t("rs_see_trend")} icon={<Chart size={16} color="currentColor" />} onClick={() => push(`/metrics?open=${kind}`)} /> : null}
             <ActionButton full tone={kind ? "white" : undefined} label={t("done")} onClick={onDone} />
           </>
         )}

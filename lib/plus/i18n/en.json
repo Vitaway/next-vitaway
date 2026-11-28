@@ -1797,5 +1797,17 @@
  "af_waiting_check": "Waiting for check",
  "af_weight_waiting": "Saved. It stays out of your trend until your care team checks it.",
  "chat_before_who_hours": "Your messages go to Vitaway's licensed care team, not to other members. A nurse, nutritionist, doctor or pharmacist usually replies within {hours} working hours.",
- "care_on_call": "On call"
+ "care_on_call": "On call",
+ "mh_all_one_page": "All your numbers on one page",
+ "mh_last_7": "Last 7 days",
+ "mh_no_7": "No readings in the last 7 days.",
+ "mh_feedback_none": "Log a reading to see how it compares with your target.",
+ "mh_history": "History",
+ "mh_see_full_report": "See full report",
+ "mh_meds_today": "{taken} of {total} today",
+ "mh_no_meds_short": "No medicines yet",
+ "mh_habits_n": "{n} logged today",
+ "mh_habits_none": "Not logged yet",
+ "mh_taken": "Taken",
+ "mh_pick": "Pick a metric to see it here."
 }

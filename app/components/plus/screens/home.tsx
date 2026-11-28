@@ -532,7 +532,7 @@ export default function HomeScreen() {
           status={caption(!!glucose && glucoseMg > 0, glucoseView, glucoseAlert)}
           series={weekSeries(trendMetrics, "glucose")}
           letters={letters}
-          onClick={() => push("/metrics/glucose")}
+          onClick={() => push("/metrics?open=glucose")}
         />
       );
     if (type === "bp")
@@ -547,7 +547,7 @@ export default function HomeScreen() {
           status={caption(!!bp && (bp.systolic ?? 0) > 0, bpView, bpAlert)}
           series={weekSeries(trendMetrics, "bp", true)}
           letters={letters}
-          onClick={() => push("/metrics/bp")}
+          onClick={() => push("/metrics?open=bp")}
         />
       );
     return (
@@ -561,7 +561,7 @@ export default function HomeScreen() {
         status={weightCaption(t, user?.profile?.height, Number(user?.age ?? user?.profile?.age ?? 0) || 0, weight)}
         series={weekSeries(trendMetrics, "weight")}
         letters={letters}
-        onClick={() => push("/metrics/weight")}
+        onClick={() => push("/metrics?open=weight")}
       />
     );
   };
@@ -643,7 +643,7 @@ export default function HomeScreen() {
                 <div key={type} className="vh-tile-cell">{metricsLoading ? <div className="vh-tile vh-skel-tile vh-skel" role="status" aria-busy="true" aria-label={t("loading_data")} /> : tile(type)}</div>
               ))}
             </div>
-            <NumbersCard types={metricCards.map((m) => m.type)} onOpen={(type) => push(`/metrics/${type}`)} />
+            <NumbersCard types={metricCards.map((m) => m.type)} onOpen={(type) => push(`/metrics?open=${type}`)} />
           </div>
         );
       case "reading_prompts":

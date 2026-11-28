@@ -1800,5 +1800,17 @@
  "af_waiting_check": "Gitegereje gusuzumwa",
  "af_weight_waiting": "Cyabitswe. Ntikizagaragara mu mbonerahamwe y’impinduka kugeza itsinda rikwitaho ricyemeje.",
  "chat_before_who_hours": "Ubutumwa bwawe bugera ku itsinda ry'ubuvuzi rya Vitaway rifite impushya, ntibugera ku bandi banyamuryango. Umuforomo, inzobere mu mirire, muganga cyangwa umufarumasiye asubiza mu masaha {hours} y'akazi.",
- "care_on_call": "Ari ku murongo"
+ "care_on_call": "Ari ku murongo",
+ "mh_all_one_page": "Imibare yawe yose ku rupapuro rumwe",
+ "mh_last_7": "Iminsi 7 ishize",
+ "mh_no_7": "Nta bipimo mu minsi 7 ishize.",
+ "mh_feedback_none": "Andika igipimo urebe uko giteye ugereranyije n’urugero rwawe.",
+ "mh_history": "Amateka",
+ "mh_see_full_report": "Reba raporo yose",
+ "mh_meds_today": "{taken} kuri {total} uyu munsi",
+ "mh_no_meds_short": "Nta miti irimo",
+ "mh_habits_n": "{n} byanditswe uyu munsi",
+ "mh_habits_none": "Nta cyanditswe",
+ "mh_taken": "Yafashwe",
+ "mh_pick": "Hitamo igipimo urebe hano."
 }
