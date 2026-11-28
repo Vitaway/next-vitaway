@@ -6,6 +6,7 @@ import { ArrowDown2, ArrowRight3, Heart, Messages2, Add } from "@/lib/plus/icons
 import { useLanguage, useT } from "@/lib/plus/i18n";
 import { mobileRequest } from "@/lib/plus/client/api";
 import { invalidate } from "@/lib/plus/client/use-resource";
+import { bandFor, useAlertRanges } from "@/lib/plus/client/alert-ranges";
 import { useMetrics } from "@/lib/plus/client/data";
 import { useTodayMedications, markDose } from "@/lib/plus/client/meds";
 import { useInsight } from "@/lib/plus/client/insights";
@@ -49,6 +50,7 @@ function ReadingPanel({ type, latest, alert, history, trend }: { type: "glucose"
   const t = useT();
   const { push } = usePlusPaths();
   const openLog = useOpenQuickLog();
+  const band = bandFor(type, useAlertRanges());
   const week = useMemo(() => currentWeek(trend, type).filter((m): m is HealthMetric => m !== null && hasMetricReading(m)), [trend, type]);
   const { toast } = useFeedback();
   const [confirming, setConfirming] = useState<number | null>(null);
@@ -80,8 +82,9 @@ function ReadingPanel({ type, latest, alert, history, trend }: { type: "glucose"
       )}
       <div className="mh-chart-head">{t("mh_last_7")}</div>
       <div className="mh-chart">
-        {week.length ? <MetricChart metrics={week} onSelect={() => undefined} /> : <p className="mh-none">{t("mh_no_7")}</p>}
+        {week.length ? <MetricChart metrics={week} onSelect={() => undefined} band={band} /> : <p className="mh-none">{t("mh_no_7")}</p>}
       </div>
+      {band ? <p className="mh-band"><i aria-hidden />{band.label}</p> : null}
       <div className="mh-actions">
         <ActionButton full label={t("metric_log_new")} icon={<Add size={16} color="currentColor" />} onClick={() => openLog(type)} />
         <ActionButton full tone="white" label={t("af_message_team")} icon={<Messages2 size={16} color="currentColor" />} onClick={() => push("/care")} />

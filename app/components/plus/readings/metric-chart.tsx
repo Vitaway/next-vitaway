@@ -45,7 +45,7 @@ const fmtPrimary = (m: HealthMetric) => {
 const compact = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1).replace(/\.0$/, "")}K` : String(Math.round(v)));
 
 /** bp_graphs.dart CartesianChart: one point per day, spline, tap to select. */
-export default function MetricChart({ metrics, onSelect }: { metrics: HealthMetric[]; onSelect: (m: HealthMetric) => void }) {
+export default function MetricChart({ metrics, onSelect, band }: { metrics: HealthMetric[]; onSelect: (m: HealthMetric) => void; band?: { min: number | null; max: number | null; label: string } | null }) {
   const pts = points(metrics);
   const [tip, setTip] = useState<number | null>(null);
   // Draw at the real width of the card (a phone is about 360, a desktop column is wider) so wide screens are not left half empty.
@@ -63,7 +63,7 @@ export default function MetricChart({ metrics, onSelect }: { metrics: HealthMetr
   }
   const isBp = pts[0].metric.type === "bp";
   const unit = isBp ? "mmHg" : pts[0].metric.type === "glucose" ? "mg/dL" : pts[0].metric.type === "weight" ? "kg" : pts[0].metric.unit;
-  const values = [...pts.map((p) => p.primary), ...(isBp ? pts.map((p) => p.secondary ?? 0).filter((v) => v > 0) : [])];
+  const values = [...pts.map((p) => p.primary), ...(isBp ? pts.map((p) => p.secondary ?? 0).filter((v) => v > 0) : []), ...(band ? [band.min, band.max].filter((v): v is number => v != null) : [])];
   const minV = Math.min(...values);
   const maxV = Math.max(...values);
   const pad = Math.min(24, Math.max(4, Math.abs(maxV - minV) * 0.18));
@@ -96,6 +96,11 @@ export default function MetricChart({ metrics, onSelect }: { metrics: HealthMetr
           <text x={left + 18} y={14}>SYS</text>
           <line x1={left + 54} x2={left + 68} y1={10} y2={10} stroke="var(--vc-action)" strokeWidth={2.4} strokeDasharray="6 4" />
           <text x={left + 72} y={14}>DIA</text>
+        </g>
+      ) : null}
+      {band && (band.min != null || band.max != null) ? (
+        <g aria-label={band.label}>
+          <rect x={left} width={plotW} y={yOf(Math.min(yMax, band.max ?? yMax))} height={Math.max(0, yOf(Math.max(yMin, band.min ?? yMin)) - yOf(Math.min(yMax, band.max ?? yMax)))} fill="#1D9E75" opacity={0.14} />
         </g>
       ) : null}
       {tickVals.map((v, i) => (
