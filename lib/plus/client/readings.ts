@@ -1,8 +1,9 @@
 "use client";
 
-import { mobileRequest } from "./api";
+import { asList, mobileRequest } from "./api";
 import { invalidate } from "./use-resource";
 import { dartStamp, newUuid } from "../health";
+import { storedAlertOf, type StoredAlert } from "../alert-feedback";
 
 export type NewReading = {
   type: "glucose" | "bp" | "weight";
@@ -18,8 +19,9 @@ export type NewReading = {
 };
 
 /** POST the canonical metrics path so a cookie session reaches the API through the /api/v1 rewrite. */
-export async function saveReading(reading: NewReading): Promise<void> {
-  await mobileRequest("/api/v1/mobile/health/metrics", {
+/** Resolves to the alert the server stored for the new reading (null for weight or when it gave none). */
+export async function saveReading(reading: NewReading, opts: { symptoms?: boolean } = {}): Promise<StoredAlert | null> {
+  const response = await mobileRequest("/api/v1/mobile/health/metrics", {
     method: "POST",
     body: {
       unique_id: newUuid(),
@@ -32,7 +34,13 @@ export async function saveReading(reading: NewReading): Promise<void> {
       lastUpdated: dartStamp(reading.stamp),
       fullness: reading.fullness,
       ...(reading.needsCheck ? { needs_check: true } : {}),
+      ...(opts.symptoms ? { symptoms: true } : {}),
     },
   });
   invalidate("/api/v1/mobile/health/metrics", "/api/v1/mobile/insights");
+  try {
+    return storedAlertOf(asList<Record<string, unknown>>(response)[0] ?? response);
+  } catch {
+    return null;
+  }
 }

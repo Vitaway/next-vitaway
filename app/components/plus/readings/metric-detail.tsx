@@ -196,7 +196,7 @@ export default function MetricDetailScreen({ type }: { type: string }) {
 function ReadingDetail({ type }: { type: string }) {
   const t = useT();
   const { push } = usePlusPaths();
-  const { metrics, loading } = useMetrics();
+  const { trendMetrics: metrics, loading } = useMetrics();
   const { user } = useMe();
   const { goals, weightGoal } = useGoals();
   const [range, setRange] = useState<Range>("week");

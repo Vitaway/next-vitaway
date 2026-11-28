@@ -16,6 +16,7 @@ import {
 } from "@/lib/plus/health";
 import { saveReading } from "@/lib/plus/client/readings";
 import { clinicNowFields, wallStampIsFuture } from "@/lib/plus/clinicTime";
+import type { StoredAlert } from "@/lib/plus/alert-feedback";
 import type { ReadingJump } from "@/lib/plus/reading-check";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { useFeedback } from "../ui/vita";
@@ -49,7 +50,7 @@ export default function LogGlucoseScreen() {
   const { t, language } = useLanguage();
   const clinical = useClinicalConfig();
   const back = useBack();
-  const [saved, setSaved] = useState<{ value: string; status: ReadingStatus | null } | null>(null);
+  const [saved, setSaved] = useState<{ value: string; status: ReadingStatus | null; alert: StoredAlert | null } | null>(null);
   const { toast } = useFeedback();
   const [unit, setUnit] = useGlucoseUnit();
   const isMmol = unit === "mmol";
@@ -136,14 +137,15 @@ export default function LogGlucoseScreen() {
     }
     setSaving(true);
     try {
-      await saveReading({ type: "glucose", name: "glucose", unit: "mg/dL", systolic: 0, diastolic: 0, latestValue: String(mg), stamp, fullness: glucoseContextFullness(context), needsCheck: confirmed || undefined });
+      const alert = await saveReading({ type: "glucose", name: "glucose", unit: "mg/dL", systolic: 0, diastolic: 0, latestValue: String(mg), stamp, fullness: glucoseContextFullness(context), needsCheck: confirmed || undefined });
       // BL-148: the low-glucose warning only exists once CA-04 with a low_warning is approved; no threshold is hard-coded.
-      const low = lowGlucoseWarning(clinical, mg, language);
+      // X3: the server's stored level drives the feedback; the old rule-based warning is only the fallback.
+      const low = alert ? null : lowGlucoseWarning(clinical, mg, language);
       if (low) {
         setCrisis({ mgDl: mg, title: low.title, message: low.message });
         return;
       }
-      setSaved({ value: `${mg} mg/dL`, status: glucoseStatus(clinical, mg, context, language) });
+      setSaved({ value: `${mg} mg/dL`, status: glucoseStatus(clinical, mg, context, language), alert });
     } catch (error) {
       setSaving(false);
       toast(error instanceof MobileApiError && error.status === 0 ? error.message : t("failed_to_save_metric"), { error: true });
@@ -151,7 +153,7 @@ export default function LogGlucoseScreen() {
   };
 
   if (crisis !== null) return <LowGlucoseCrisis mgDl={crisis.mgDl} title={crisis.title} message={crisis.message} onDone={back} />;
-  if (saved) return <ReadingSaved kind="glucose" value={saved.value} status={saved.status} onDone={back} onMeasureAgain={() => { setSaved(null); setSaving(false); setDigits(""); setYesterday(false); const k = clinicNowFields(); setTime({ hour: k.hour, minute: k.minute }); }} />;
+  if (saved) return <ReadingSaved kind="glucose" value={saved.value} status={saved.status} alert={saved.alert} onDone={back} onMeasureAgain={() => { setSaved(null); setSaving(false); setDigits(""); setYesterday(false); const k = clinicNowFields(); setTime({ hour: k.hour, minute: k.minute }); }} />;
 
 
   return (

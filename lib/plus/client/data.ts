@@ -62,7 +62,10 @@ export function displayName(user?: MeUser | null): string {
 
 export function useMetrics() {
   const resource = useResource<HealthMetric[]>("/api/v1/mobile/health/metrics", async () => asList<HealthMetric>(await mobileRequest("/api/v1/mobile/health/metrics")));
-  return { ...resource, metrics: resource.data ?? [] };
+  const metrics = resource.data ?? [];
+  // A3: readings saved with "Save anyway" are listed (with a "Waiting for check" tag) but stay out of trends,
+  // averages and "N kg above your first weigh-in" until staff check them or the member confirms.
+  return { ...resource, metrics, trendMetrics: metrics.filter((m) => m.needs_check !== true) };
 }
 
 /* ───────── Subscription ───────── */

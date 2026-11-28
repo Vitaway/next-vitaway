@@ -37,7 +37,7 @@ export function MyProfileScreen() {
   const { push } = usePlusPaths();
   const { toast } = useFeedback();
   const { p, loading } = useProfile();
-  const { metrics } = useMetrics();
+  const { trendMetrics: metrics } = useMetrics();
   const [heightUnit] = useHeightUnit();
   const [weightUnit] = useWeightUnit();
   const transactions = useResource<unknown[]>("/transactions/", async () => asList(await mobileRequest("/transactions/")));

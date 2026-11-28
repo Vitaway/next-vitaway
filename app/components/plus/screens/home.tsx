@@ -25,6 +25,7 @@ import { useClinicalConfig } from "@/lib/plus/client/clinical-config";
 import { useReminders } from "@/lib/plus/reminders";
 import { fmtHeaderDate, WEEKDAYS } from "@/lib/plus/format";
 import { appointmentCardText } from "@/lib/plus/appointment-text";
+import { isLow, needsTopCard, storedAlertOf, type StoredAlert } from "@/lib/plus/alert-feedback";
 import { formatGlucose, formatGlucoseUnitBoth, useGlucoseUnit } from "@/lib/plus/units";
 import { useProgrammeConfig } from "@/lib/plus/client/programme-config";
 import { dailyQuestionKey, homeSections, metricCardLayout, pick, readingPrompts, tipOfTheDay, type ProgrammeConfig, type ReadingType } from "@/lib/plus/programme-config";
@@ -471,7 +472,7 @@ export default function HomeScreen() {
   const { dark } = useTheme();
   const { push } = usePlusPaths();
   const { user } = useMe();
-  const { metrics, loading: metricsLoading } = useMetrics();
+  const { metrics, trendMetrics, loading: metricsLoading } = useMetrics();
   const { unread } = useNotifications();
   const { all: appointments } = useAppointments();
   const { list: reminders } = useReminders();
@@ -479,7 +480,8 @@ export default function HomeScreen() {
   const [glucoseUnit] = useGlucoseUnit();
   const { config } = useProgrammeConfig();
 
-  const latest = latestByType(metrics);
+  const latest = latestByType(trendMetrics);
+  const latestAll = latestByType(metrics);
   const glucose = latest.glucose;
   const bp = latest.bp;
   const weight = latest.weight;
@@ -489,7 +491,16 @@ export default function HomeScreen() {
   const bpView = bp ? bpStatus(clinical, bp.systolic, bp.diastolic, language) : null;
   const showScore = healthScoreAllowed(clinical);
   const scorePoints = gatedHealthScore(clinical, { bp: bpView, glucose: glucoseView, weightLogged: !!weight && (Number.parseFloat(weight.latest_value) || 0) > 0 });
-  const caption = (logged: boolean, view: { label: string } | null) => (!logged ? t("no_reading_yet") : view ? view.label : t("reading_care_team_review"));
+  // X3: the caption is the level the server stored on the reading; the old rule text is only the fallback.
+  const glucoseAlert = storedAlertOf(glucose);
+  const bpAlert = storedAlertOf(bp);
+  const caption = (logged: boolean, view: { label: string } | null, stored: StoredAlert | null = null) =>
+    !logged ? t("no_reading_yet") : stored ? t(`af_chip_${stored.level}`) : view ? view.label : t("reading_care_team_review");
+  // Low sugar and urgent readings from the last 12 hours go to the top of Home.
+  const topAlert = [
+    { type: "glucose" as const, metric: latestAll.glucose, alert: storedAlertOf(latestAll.glucose) },
+    { type: "bp" as const, metric: latestAll.bp, alert: storedAlertOf(latestAll.bp) },
+  ].find((x) => x.alert && needsTopCard(x.alert.level) && Date.now() - (parseStamp(x.metric?.last_updated)?.getTime() ?? 0) < 12 * 3_600_000) ?? null;
   const first = (user?.first_name ?? "").trim();
   const org = user?.organization?.name?.trim() ?? "";
   const orgName = org.toLowerCase().replace(/[\s_-]+/g, "") === "mirafood" ? "MiraFood" : org;
@@ -518,8 +529,8 @@ export default function HomeScreen() {
           title={t("hm_glucose")}
           value={glucose ? formatGlucose(Number.parseFloat(glucose.latest_value) || 0, glucoseUnit) : "—"}
           unit={glucose ? formatGlucoseUnitBoth(Number.parseFloat(glucose.latest_value) || 0, glucoseUnit) : ""}
-          status={caption(!!glucose && glucoseMg > 0, glucoseView)}
-          series={weekSeries(metrics, "glucose")}
+          status={caption(!!glucose && glucoseMg > 0, glucoseView, glucoseAlert)}
+          series={weekSeries(trendMetrics, "glucose")}
           letters={letters}
           onClick={() => push("/metrics/glucose")}
         />
@@ -533,8 +544,8 @@ export default function HomeScreen() {
           title={t("hm_blood_pressure")}
           value={bp ? `${bp.systolic ?? "—"}/${bp.diastolic ?? "—"}` : "—"}
           unit={bp ? "mmHg" : ""}
-          status={caption(!!bp && (bp.systolic ?? 0) > 0, bpView)}
-          series={weekSeries(metrics, "bp", true)}
+          status={caption(!!bp && (bp.systolic ?? 0) > 0, bpView, bpAlert)}
+          series={weekSeries(trendMetrics, "bp", true)}
           letters={letters}
           onClick={() => push("/metrics/bp")}
         />
@@ -548,7 +559,7 @@ export default function HomeScreen() {
         value={weight ? (Number.parseFloat(weight.latest_value) || 0).toFixed(1) : "—"}
         unit={weight ? "kg" : ""}
         status={weightCaption(t, user?.profile?.height, Number(user?.age ?? user?.profile?.age ?? 0) || 0, weight)}
-        series={weekSeries(metrics, "weight")}
+        series={weekSeries(trendMetrics, "weight")}
         letters={letters}
         onClick={() => push("/metrics/weight")}
       />
@@ -744,6 +755,26 @@ export default function HomeScreen() {
       </div>
 
       <div className="vita-home-body vh-body" style={{ padding: "0 18px" }}>
+        {topAlert?.alert ? (
+          <div data-sec="alert" data-testid="home-alert" className="vh-alert" role="alert" style={{ order: -5 }}>
+            <b>{t(`af_chip_${topAlert.alert.level}`)}</b>
+            <p>{t(`af_text_${topAlert.alert.level}`)}</p>
+            {topAlert.alert.level === "low2" ? <p className="told">{t("af_low2_told")}</p> : null}
+            <div className="acts">
+              {isLow(topAlert.alert.level) ? (
+                <>
+                  <button type="button" className="vita-tap primary" onClick={() => push("/log/glucose")}>{t("af_low_log")}</button>
+                  <button type="button" className="vita-tap" onClick={() => push("/emergency")}>{t("af_low_cant")}</button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="vita-tap primary" onClick={() => push("/emergency")}>{t("emergency_card_title")}</button>
+                  <button type="button" className="vita-tap" onClick={() => push("/care")}>{t("af_message_team")}</button>
+                </>
+              )}
+            </div>
+          </div>
+        ) : null}
         <div className="vita-home-main">{sectionNodes.filter((n) => !n.rail).map((n) => n.node)}</div>
         <aside className="vita-home-rail" aria-label={t("home_side_panel")}>
           <button type="button" className="vita-tap vh-sos" data-testid="home-emergency-card" onClick={() => push("/emergency")} style={{ order: -2 }}>

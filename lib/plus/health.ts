@@ -16,6 +16,14 @@ export type HealthMetric = {
   latest_value: string;
   last_updated: string;
   fullness: number;
+  /** X3: stored by the server on every reading. Never recomputed in the app. */
+  alert_level?: string | null;
+  alert_reason?: string | null;
+  alert_range_used?: string | null;
+  /** A2/A3: saved with "Save anyway" and not yet checked; kept out of trends. */
+  needs_check?: boolean;
+  observation_id?: number | null;
+  verified?: boolean;
 };
 
 export type HealthTone = "ok" | "warn" | "bad";

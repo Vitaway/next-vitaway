@@ -140,3 +140,16 @@ test("A2: systolic over 40 mmHg and glucose over 150 mg/dL within 24 h ask first
   assert.equal(readingJump("glucose", 300, [g(hoursAgo(30))], now), null);
   assert.equal(readingJump("glucose", 240, [g(hoursAgo(5))], now), null);
 });
+
+import { storedAlertOf, needsTopCard, alertTone } from "../lib/plus/alert-feedback.ts";
+
+test("X3: the app reads the stored level, never computes one", () => {
+  const low = storedAlertOf({ id: 5, alert_level: "low1", alert_reason: "r", needs_check: false });
+  assert.equal(low?.level, "low1");
+  assert.deepEqual(low?.advice, ["fifteen_fifteen"]);
+  assert.equal(storedAlertOf({ type: "weight", alert_level: null }), null);
+  assert.equal(storedAlertOf({ alert: { level: "care_team", advice: ["check_ketones"], needs_check: true } })?.needsCheck, true);
+  assert.equal(needsTopCard("low2"), true);
+  assert.equal(needsTopCard("care_team"), false);
+  assert.equal(alertTone("above_target"), "warn");
+});

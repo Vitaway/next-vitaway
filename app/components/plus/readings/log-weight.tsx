@@ -90,7 +90,8 @@ export default function LogWeightScreen() {
     const stored = kg === Math.round(kg) ? kg.toFixed(0) : kg.toFixed(1);
     try {
       await saveReading({ type: "weight", name: "Weight", unit: "Kg", systolic: 0, diastolic: 0, latestValue: stored, stamp, fullness: 0, needsCheck: confirmed || undefined });
-      setSaved({ value: `${kg.toFixed(1)} kg`, note: change !== null ? { title: fmtChange(change), body: t("wt_saved_change", { last: previous!.toFixed(1) }) } : { title: t("wt_saved_first_title"), body: t("wt_saved_first") } });
+      // A3: a "Save anyway" reading waits for a staff check or the member's confirmation, and says so.
+      setSaved({ value: `${kg.toFixed(1)} kg`, note: confirmed ? { title: t("af_waiting_check"), body: t("af_weight_waiting") } : change !== null ? { title: fmtChange(change), body: t("wt_saved_change", { last: previous!.toFixed(1) }) } : { title: t("wt_saved_first_title"), body: t("wt_saved_first") } });
     } catch (error) {
       setSaving(false);
       toast(error instanceof MobileApiError && error.status === 0 ? error.message : t("failed_to_save_metric"), { error: true });

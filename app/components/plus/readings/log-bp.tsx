@@ -12,6 +12,7 @@ import { ConfirmReadingSheet, useReadingJump } from "./confirm-reading";
 import { EmergencyLink } from "../safety/emergency-link";
 import { saveReading } from "@/lib/plus/client/readings";
 import { clinicNowFields, wallStampIsFuture } from "@/lib/plus/clinicTime";
+import type { StoredAlert } from "@/lib/plus/alert-feedback";
 import type { ReadingJump } from "@/lib/plus/reading-check";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { useFeedback } from "../ui/vita";
@@ -50,7 +51,7 @@ export default function LogBpScreen() {
   const { t, language } = useLanguage();
   const clinical = useClinicalConfig();
   const back = useBack();
-  const [saved, setSaved] = useState<{ value: string; status: ReadingStatus | null } | null>(null);
+  const [saved, setSaved] = useState<{ value: string; status: ReadingStatus | null; alert: StoredAlert | null } | null>(null);
   const { toast } = useFeedback();
   const [top, setTop] = useState("");
   const [bottom, setBottom] = useState("");
@@ -129,8 +130,8 @@ export default function LogBpScreen() {
     }
     setSaving(true);
     try {
-      await saveReading({ type: "bp", name: "Blood pressure", unit: "mmHg", systolic, diastolic, latestValue: "0", stamp, fullness: 0, needsCheck: confirmed || undefined });
-      setSaved({ value: `${systolic}/${diastolic} mmHg`, status: bpStatus(clinical, systolic, diastolic, language) });
+      const alert = await saveReading({ type: "bp", name: "Blood pressure", unit: "mmHg", systolic, diastolic, latestValue: "0", stamp, fullness: 0, needsCheck: confirmed || undefined });
+      setSaved({ value: `${systolic}/${diastolic} mmHg`, status: bpStatus(clinical, systolic, diastolic, language), alert });
     } catch (error) {
       setSaving(false);
       toast(error instanceof MobileApiError && error.status === 0 ? error.message : t("failed_to_save_metric"), { error: true });
@@ -143,6 +144,7 @@ export default function LogBpScreen() {
         kind="bp"
         value={saved.value}
         status={saved.status}
+        alert={saved.alert}
         onDone={back}
         onMeasureAgain={() => {
           // Urgent path: rest 5 minutes, then a fresh entry (the first reading stays saved).

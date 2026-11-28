@@ -38,7 +38,7 @@ function Ring({ progress }: { progress: number }) {
 export default function HealthScoreScreen() {
   const { t, language } = useLanguage();
   const clinical = useClinicalConfig();
-  const { metrics } = useMetrics();
+  const { trendMetrics: metrics } = useMetrics();
   const [help, setHelp] = useState(false);
   const latest = latestByType(metrics);
   const allowed = healthScoreAllowed(clinical);

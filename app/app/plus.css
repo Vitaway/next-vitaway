@@ -2760,3 +2760,15 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .ob-illu { transition: opacity 0.25s; }
 .ob-stage[data-ready="no"] .ob-illu { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ob-stage[data-ready="no"] .ob-disc { animation: none; } }
+
+/* A1 / X3: low sugar and urgent readings at the top of Home. */
+.vh-alert { margin: 16px 0 0; padding: 14px 16px; border-radius: 16px; background: #fdeeee; color: #8c1d18; border: 1px solid rgba(198, 40, 40, 0.2); }
+.vh-alert b { display: block; font-size: 17px; font-weight: 800; }
+.vh-alert p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; font-weight: 600; color: #5a1410; }
+.vh-alert p.told { font-weight: 800; }
+.vh-alert .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.vita-root .vh-alert .acts button { min-height: 44px; padding: 0 14px; border-radius: 12px; font-weight: 800; font-size: 14px; background: #fff; color: #8c1d18; border: 1.5px solid rgba(198, 40, 40, 0.35); }
+.vita-root .vh-alert .acts button.primary { background: #c62828; color: #fff; border-color: #c62828; }
+.vita-root[data-theme="dark"] .vh-alert { background: #3a1d19; color: #ffd9d3; border-color: rgba(240, 138, 124, 0.25); }
+.vita-root[data-theme="dark"] .vh-alert p { color: #ffd9d3; }
+@media (min-width: 768px) { .vh-alert { margin: 0; } }
