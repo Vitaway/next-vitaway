@@ -2868,3 +2868,18 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .coach-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .coach-title { margin: 6px 0 0; font-size: 14px; font-weight: 600; }
 .coach-pill { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(var(--vc-navy-rgb), 0.08); color: var(--vc-navy); white-space: nowrap; }
+.coach-pill.bad { background: rgba(214, 69, 69, 0.12); color: #b23434; }
+.coach-pill.warn { background: rgba(232, 90, 46, 0.14); color: #b5431f; }
+.coach-pill.ok { background: rgba(15, 107, 92, 0.12); color: #0f6b5c; }
+.coach-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--vc-danger); }
+.coach-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coach-presence { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 13px; color: rgba(var(--vc-navy-rgb), 0.6); }
+.coach-bell { position: relative; display: inline-flex; }
+.coach-bell i { position: absolute; top: -9px; right: -10px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--vc-danger); color: #fff; font-size: 10px; font-style: normal; font-weight: 800; line-height: 16px; text-align: center; }
+.coach-msg { max-width: 82%; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--vc-surface); border: 1px solid var(--vc-line); align-self: flex-start; width: fit-content; }
+.coach-msg.mine { margin-left: auto; background: #003e48; border-color: #003e48; color: #fff; }
+.coach-msg p { margin: 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.coach-msg time { display: block; margin-top: 4px; font-size: 11px; opacity: 0.6; }
+.coach-system { margin: 0 0 10px; text-align: center; font-size: 12px; color: rgba(var(--vc-navy-rgb), 0.55); }
+.coach-composer { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 10px); background: var(--vc-surface); border-top: 1px solid var(--vc-line); }
+.coach-composer textarea { flex: 1; min-width: 0; resize: none; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--vc-line); background: transparent; color: inherit; font: inherit; font-size: 16px; }

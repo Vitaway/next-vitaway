@@ -1,7 +1,7 @@
-import CoachSoon from "@/app/components/plus/coach/soon";
+import CoachInbox from "@/app/components/plus/coach/inbox";
 
 export const metadata = { title: "Coach · Inbox" };
 
 export default function Page() {
-  return <CoachSoon title="Inbox" />;
+  return <CoachInbox />;
 }

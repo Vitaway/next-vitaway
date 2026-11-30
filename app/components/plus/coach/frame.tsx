@@ -62,10 +62,11 @@ export default function CoachFrame({ children }: { children: React.ReactNode }) 
     <CoachContext.Provider value={session}>
       <div className="vita-app vita-fullbleed has-dock coach-shell">
         <div className="vita-app-main">{children}</div>
+        {/^\/coach\/inbox\/./.test(path) ? null : (
         <nav className="vita-dock-wrap" aria-label="Coach">
           <div className="vita-dock">
             {TABS.map(({ path: tab, label, Icon }) => {
-              const on = path === tab;
+              const on = tab === "/coach" ? path === tab : path.startsWith(tab);
               return (
                 <button key={tab} type="button" className={cx("vita-dock-item", on && "on")} aria-current={on ? "page" : undefined} onClick={() => push(tab)}>
                   <Icon size={22} variant={on ? "Bold" : "Linear"} />
@@ -75,6 +76,7 @@ export default function CoachFrame({ children }: { children: React.ReactNode }) 
             })}
           </div>
         </nav>
+        )}
       </div>
     </CoachContext.Provider>
   );

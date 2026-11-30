@@ -106,14 +106,22 @@ export async function coachConfirmCode(challengeToken: string, code: string): Pr
   return keep(await request<LoginPayload>("/auth/mfa/verify", { method: "POST", body: { challengeToken, code } }));
 }
 
-/** A signed-in read. An ended session is dropped here; the frame then returns to the sign-in. */
-export async function coachGet<T>(path: string): Promise<T> {
+/** A signed-in call. An ended session is dropped here; the frame then returns to the sign-in. */
+async function signedIn<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const session = loadCoachSession();
   if (!session) throw new APIError("Please sign in again.", 401);
   try {
-    return await request<T>(path, { token: session.token });
+    return await request<T>(path, { ...init, token: session.token });
   } catch (error) {
     if (error instanceof APIError && error.statusCode === 401) window.localStorage.removeItem(KEY);
     throw error;
   }
+}
+
+export function coachGet<T>(path: string): Promise<T> {
+  return signedIn<T>(path, {});
+}
+
+export function coachSend<T>(path: string, body: unknown = {}, method = "POST"): Promise<T> {
+  return signedIn<T>(path, { method, body });
 }

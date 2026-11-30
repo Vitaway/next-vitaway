@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { coachGet } from "@/lib/plus/coach";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { AppBar, Card, CenterSpinner, EmptyState, ErrorState, Page, Scroll, SectionHead } from "../ui/vita";
+import CoachBell from "./bell";
 import { useCoach } from "./frame";
 
 type Today = {
@@ -34,7 +35,7 @@ export default function CoachToday() {
 
   return (
     <Page>
-      <AppBar title="Today" back={false} />
+      <AppBar title="Today" back={false} actions={<CoachBell />} />
       <Scroll dock>
         <p className="coach-hello">Hello {coach.name.split(/\s+/)[0]}</p>
         {error ? <ErrorState message={error} onRetry={load} /> : null}
