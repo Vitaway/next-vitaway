@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Camera, Gallery, Message } from "@/lib/plus/icons";
 import { parseStamp } from "@/lib/plus/health";
 import { fmtLongDay } from "@/lib/plus/format";
@@ -20,7 +21,9 @@ import { MobileApiError } from "@/lib/plus/client/api";
 import { changeLine, getFood, mealPollMs, itemFromRecognised, recognizeMeal, toSubmission, type Recognition, type ReviewItem } from "@/lib/plus/meal-review";
 import { MealReviewItems, PrimaryButton } from "./meal-review";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
-import { ActionButton, AppBar, CenterSpinner, EmptyState, HubLinks, Page, useFeedback } from "../ui/vita";
+import { ActionButton, AppBar, CenterSpinner, EmbeddedScreen, EmptyState, Page, SectionTabs, useFeedback } from "../ui/vita";
+import { MealPlansScreen } from "../care/meal-plans";
+import { FoodReportsScreen } from "./food-report";
 import { ILLU_TINT, Illu } from "../ui/vita-icons";
 
 function AuthImage({ id, thumb, alt }: { id: number; thumb?: boolean; alt: string }) {
@@ -64,8 +67,27 @@ function statusTone(status: string) {
 
 /** History of meal photos sent for a care-team check — Flutter MealPhotosPage (23 Nov: hero + photo gallery). */
 export function MealPhotosScreen() {
+  return (
+    <Suspense fallback={<CenterSpinner />}>
+      <Nutrition />
+    </Suspense>
+  );
+}
+
+type NutritionTab = "meals" | "plans" | "reports";
+
+function Nutrition() {
   const t = useT();
-  const { push } = usePlusPaths();
+  const { push, replace } = usePlusPaths();
+  // The URL is the source of truth, so a tab can be linked to and survives going back.
+  const asked = useSearchParams().get("tab");
+  const urlTab: NutritionTab = asked === "plans" || asked === "reports" ? asked : "meals";
+  const [tab, setTab] = useState<NutritionTab>(urlTab);
+  useEffect(() => setTab(urlTab), [urlTab]);
+  const choose = (next: NutritionTab) => {
+    setTab(next);
+    replace(next === "meals" ? "/meal-photos" : `/meal-photos?tab=${next}`);
+  };
   const [rows, setRows] = useState<MealPhoto[] | null>(null);
   const [error, setError] = useState(false);
   const load = () => {
@@ -81,14 +103,24 @@ export function MealPhotosScreen() {
   return (
     <Page width="wide">
       <AppBar title={t("nav_nutrition")} back={false} profile />
-      <div className="vita-nu" style={{ flex: 1, overflowY: "auto" }}>
-        <HubLinks
-          links={[
-            { label: t("meal_plans_title"), icon: <Illu name="meal-plans" size={30} />, tint: ILLU_TINT["meal-plans"], onClick: () => push("/meal-plans") },
-            { label: t("fr_open"), icon: <Illu name="food-reports" size={30} />, tint: ILLU_TINT["food-reports"], onClick: () => push("/food-reports"), testId: "food-reports-link" },
-          ]}
-        />
-
+      <SectionTabs<NutritionTab>
+        label={t("nav_nutrition")}
+        value={tab}
+        onChange={choose}
+        tabs={[
+          { id: "meals", label: t("meal_section_title"), icon: <Illu name="meal-photo" size={30} />, tint: ILLU_TINT["meal-photo"] },
+          { id: "plans", label: t("meal_plans_title"), icon: <Illu name="meal-plans" size={30} />, tint: ILLU_TINT["meal-plans"] },
+          { id: "reports", label: t("fr_open"), icon: <Illu name="food-reports" size={30} />, tint: ILLU_TINT["food-reports"], testId: "food-reports-link" },
+        ]}
+      />
+      {tab !== "meals" ? (
+        <div style={{ flex: 1, overflowY: "auto" }} role="tabpanel">
+          <section className="vita-mh-section mh-embed">
+            <EmbeddedScreen>{tab === "plans" ? <MealPlansScreen /> : <FoodReportsScreen />}</EmbeddedScreen>
+          </section>
+        </div>
+      ) : (
+      <div className="vita-nu" style={{ flex: 1, overflowY: "auto" }} role="tabpanel">
         <section className="vita-nu-hero">
           <span className="art" style={{ background: ILLU_TINT["meal-photo"] }}>
             <Illu name="meal-photo" size={72} />
@@ -157,6 +189,7 @@ export function MealPhotosScreen() {
           </section>
         ) : null}
       </div>
+      )}
     </Page>
   );
 }

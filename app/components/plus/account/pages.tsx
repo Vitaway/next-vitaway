@@ -7,12 +7,12 @@ import { useT } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useBack } from "@/lib/plus/nav";
 import { asList, fetchProtectedBlob, mobileRequest } from "@/lib/plus/client/api";
-import { useMetrics } from "@/lib/plus/client/data";
+import { useMetrics, useSubscription } from "@/lib/plus/client/data";
 import { saveReading } from "@/lib/plus/client/readings";
 import { useResource } from "@/lib/plus/client/use-resource";
 import { latestByType } from "@/lib/plus/health";
 import { convertHeight, convertWeight, useA1cUnit, useGlucoseUnit, useHeightUnit, useWeightUnit } from "@/lib/plus/units";
-import { ActionButton, AppBar, Avatar, Card, CenterSpinner, Modal, Page, useFeedback } from "../ui/vita";
+import { ActionButton, AppBar, Avatar, Card, CenterSpinner, EmptyState, Modal, Page, useFeedback } from "../ui/vita";
 import { CountryPicker, FieldSheet, LanguageOptions, SOCIALS, VITAWAY_CONTACT, failureText, navyA, updateProfile, useAccountActions, useProfile } from "./shared";
 
 const heightKnown = (h: number | null | undefined) => h != null && h > 0 && h !== 110;
@@ -447,14 +447,35 @@ export function HealthDetailsScreen() {
   );
 }
 
-type Txn = { id: number | string; name?: string | null; amount?: unknown; status?: string; created_at?: string };
+type Txn = { id: number | string; name?: string | null; amount?: unknown; status?: string; created_at?: string; invoice_number?: string | null };
 
-/** payments_page.dart: list and receipts. */
+/** The server opens each IremboPay invoice for one hour. */
+const INVOICE_OPEN_MS = 60 * 60 * 1000;
+
+/** Checkout link for a payment that can still be paid, otherwise null. */
+function openCheckout(row: Txn): string | null {
+  const invoice = String(row.invoice_number ?? "").trim();
+  const age = Date.now() - new Date(row.created_at ?? "").getTime();
+  return row.status === "pending" && /^\d{6,}$/.test(invoice) && age < INVOICE_OPEN_MS ? `https://checkout.irembopay.com/${invoice}` : null;
+}
+
+/** payments_page.dart: subscription status, payments waiting to be paid, history and receipts. */
 export function PaymentsScreen() {
   const t = useT();
+  const { push } = usePlusPaths();
   const { toast } = useFeedback();
+  const sub = useSubscription();
   const rows = useResource<Txn[]>("/transactions/", async () => asList<Txn>(await mobileRequest("/transactions/")));
   const [savingId, setSavingId] = useState<string | null>(null);
+  const reload = rows.reload;
+  // Coming back from the checkout tab: the server confirms paid invoices when the list is read.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reload]);
   const money = (v: unknown) => {
     const raw = String(v ?? "").split(".")[0].replace(/[^0-9]/g, "");
     return (Number.parseInt(raw, 10) || 0).toLocaleString("en-US");
@@ -478,42 +499,79 @@ export function PaymentsScreen() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch {
-      toast("The receipt could not be downloaded.");
+      toast(t("pay_receipt_failed"), { error: true });
     } finally {
       setSavingId(null);
     }
   };
+
   const list = rows.data ?? [];
+  const pending = list.filter((row) => openCheckout(row));
+  const history = list.filter((row) => !openCheckout(row));
+  const days = `${sub.daysLeft} ${sub.daysLeft === 1 ? t("day_one") : t("days")}`;
+  const status = sub.onTrial ? t("home_trial_days_left", { days: `${sub.daysLeft}` }) : sub.active ? t("home_sub_active") : t("pay_no_subscription");
+  const statusNote = sub.active && !sub.onTrial && sub.daysLeft > 0 ? t("home_days_left", { days }) : sub.active ? "" : t("pay_no_subscription_note");
+
+  const heading = (label: string) => <h2 style={{ margin: "10px 2px 0", fontSize: 15, fontWeight: 800, color: "var(--vc-navy)" }}>{label}</h2>;
+  const info = (row: Txn, note: string) => (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ fontSize: 15, fontWeight: 800, color: "var(--vc-navy)" }}>{(row.name ?? "").trim() || "Vitaway payment"}</div>
+      <div style={{ marginTop: 3, fontSize: 13, fontWeight: 500, color: navyA(0.55) }}>
+        {money(row.amount)} RWF · {when(row.created_at)}
+        {note ? ` · ${note}` : ""}
+      </div>
+    </div>
+  );
+  const rowStyle = { display: "flex", alignItems: "center", gap: 10, padding: "14px 10px 14px 16px", borderRadius: 10, background: "var(--vc-surface)" } as const;
+
   return (
     <div className="vita-page w-narrow" style={{ background: "var(--vc-canvas)" }}>
       <AppBar title={t("programme_payments")} />
-      {rows.loading && !rows.data ? (
-        <CenterSpinner />
-      ) : !list.length ? (
-        <p style={{ margin: "120px 20px 0", textAlign: "center", fontSize: 15, fontWeight: 600, color: navyA(0.5) }}>No payments yet.</p>
-      ) : (
-        <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px 28px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {list.map((row) => {
-            const id = String(row.id);
-            const paid = row.status === "completed";
-            const name = (row.name ?? "").trim();
-            return (
-              <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 10px 14px 16px", borderRadius: 10, background: "var(--vc-surface)" }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: "var(--vc-navy)" }}>{name || "Vitaway payment"}</div>
-                  <div style={{ marginTop: 3, fontSize: 13, fontWeight: 500, color: navyA(0.55) }}>
-                    {money(row.amount)} RWF · {when(row.created_at)}
-                    {paid ? "" : " · waiting"}
-                  </div>
-                </div>
-                <button type="button" aria-label="Download receipt" disabled={!paid || savingId === id} onClick={() => void download(row)} style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--vc-navy)", opacity: paid ? 1 : 0.3 }}>
-                  {savingId === id ? <span className="vita-mini-ring" /> : <DocumentDownload size={22} color="currentColor" />}
-                </button>
+      <div style={{ flex: 1, overflowY: "auto", padding: "16px 16px 28px", display: "flex", flexDirection: "column", gap: 10 }}>
+        <Card>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <div style={{ flex: "1 1 180px", minWidth: 0 }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "var(--vc-navy)" }}>{sub.loading ? "…" : status}</div>
+              {!sub.loading && statusNote ? <div style={{ marginTop: 3, fontSize: 13, fontWeight: 600, color: navyA(0.55) }}>{statusNote}</div> : null}
+            </div>
+            <ActionButton small tone="teal" label={t("pay_subscriptions")} icon={<ArrowRight3 size={16} color="currentColor" />} onClick={() => push("/plans")} />
+          </div>
+        </Card>
+        {rows.loading && !rows.data ? (
+          <CenterSpinner />
+        ) : rows.error && !rows.data ? (
+          <EmptyState title={t("pay_load_failed")} actionLabel={t("pay_try_again")} onAction={reload} />
+        ) : !list.length ? (
+          <EmptyState title={t("pay_empty_title")} subtitle={t("pay_empty_body")} />
+        ) : (
+          <>
+            {pending.length ? heading(t("pay_pending")) : null}
+            {pending.map((row) => (
+              <div key={String(row.id)} style={{ ...rowStyle, border: "1.5px solid var(--vc-teal)" }}>
+                {info(row, "")}
+                <a href={openCheckout(row) ?? undefined} target="_blank" rel="noopener noreferrer" style={{ flex: "none", padding: "10px 16px", borderRadius: 999, background: "var(--vc-teal)", color: "#fff", fontSize: 14, fontWeight: 800 }}>
+                  {t("pay_now")}
+                </a>
               </div>
-            );
-          })}
-        </div>
-      )}
+            ))}
+            {history.length ? heading(t("pay_history")) : null}
+            {history.map((row) => {
+              const id = String(row.id);
+              const paid = row.status === "completed";
+              return (
+                <div key={id} style={rowStyle}>
+                  {info(row, paid ? t("pay_paid") : t("pay_not_completed"))}
+                  {paid ? (
+                    <button type="button" aria-label={t("pay_receipt")} disabled={savingId === id} onClick={() => void download(row)} style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--vc-navy)" }}>
+                      {savingId === id ? <span className="vita-mini-ring" /> : <DocumentDownload size={22} color="currentColor" />}
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
     </div>
   );
 }

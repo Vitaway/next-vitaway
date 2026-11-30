@@ -56,3 +56,15 @@ export function useMembershipPackages() {
     return rows.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   });
 }
+
+export const CREDIT_KEY = "/api/v1/mobile/membership-packages/credit";
+
+export type PaidCredit = { code: string; name: string; amount: number };
+
+/** A package paid for but not yet used on a programme. */
+export function usePaidCredit() {
+  return useResource<PaidCredit | null>(CREDIT_KEY, async () => {
+    const body = (await mobileRequest(CREDIT_KEY)) as { credit?: PaidCredit | null } | null;
+    return body?.credit ?? null;
+  });
+}

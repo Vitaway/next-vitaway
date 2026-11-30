@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight3, Award, Book1, Calendar1, Call, CloudCross, Crown1, Cup, Edit2, Flash, Gallery, Lock, MessageFavorite, People, Reserve, ShieldTick, Star1, TickCircle } from "@/lib/plus/icons";
+import { Activity, Award, Book1, Calendar1, Call, CloudCross, Crown1, Cup, Edit2, Flash, Gallery, Lock, MessageFavorite, People, Reserve, ShieldTick, Star1, TickCircle } from "@/lib/plus/icons";
 import { badgeFraction, badgeText, fetchBadgeBoard, type BadgeBoard, type BadgeItem } from "@/lib/plus/badge-board";
 import { useT } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
@@ -48,19 +48,9 @@ export function LearnScreen() {
   return (
     <Page width="wide">
       <AppBar title={cap(t("learn_title"))} back={false} profile />
-      {/* Vitaway Academy: My programme once the member's course has published lessons; otherwise the BL-154 path. */}
-      {hasProgramme ? null : <YourPathBlock />}
-      {/* Members without a programme still reach the published courses and video briefs. */}
-      {!hasProgramme && (academy.data?.library_count ?? 0) > 0 ? (
-        <div className="vita-learn-lib">
-          <button type="button" className="ac-lib-row" onClick={() => push("/learn/library")}>
-            <span className="ac-lib-ic"><Book1 size={22} color="currentColor" /></span>
-            <span><b>{t("learn_library_cta")}</b><small>{t("learn_library_cta_sub")}</small></span>
-            <ArrowRight3 size={18} color="currentColor" />
-          </button>
-        </div>
-      ) : null}
       <div style={{ flex: 1, overflowY: "auto", paddingBottom: 24 }}>
+        {/* My programme once the member's course has published lessons; otherwise the free path, in the same layout. */}
+        {academy.loading && !academy.data ? null : hasProgramme ? null : <YourPathBlock libraryCount={academy.data?.library_count ?? 0} />}
         {hasProgramme && academy.data ? <MyProgrammeBlock home={academy.data} /> : null}
         {academy.loading && !academy.data ? <CenterSpinner /> : <RecommendedBlock courseId={academy.data?.programme?.course_id} />}
       </div>

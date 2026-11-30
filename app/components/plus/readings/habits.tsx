@@ -10,7 +10,7 @@ import { AppBar, Skeleton, cx, useFeedback } from "../ui/vita";
 
 
 type HabitType = "water_glasses" | "steps" | "sleep_hours";
-type Habit = { type: HabitType; label: string; unit: string; value: number; goal: number; step: number; mode: "add" | "set"; fmt: (v: number) => string };
+type Habit = { type: HabitType; label: string; unit: string; value: number; goal: number; step: number; max: number; fmt: (v: number) => string };
 
 /** Today's date as the backend keys daily totals (Kigali, UTC+2). */
 export function kigaliToday(now = new Date()): string {
@@ -25,6 +25,44 @@ export async function logHabit(type: HabitType | "mood", value: number, add: boo
 }
 
 const MOODS = ["😣", "🙁", "😐", "🙂", "😄"];
+
+/** One habit as a slider: drag to the amount, and it saves when you let go. */
+function HabitSlider({ habit: h, disabled, onSave }: { habit: Habit; disabled: boolean; onSave: (value: number) => Promise<void> }) {
+  const [draft, setDraft] = useState<number | null>(null);
+  const shown = draft ?? h.value;
+  const pct = h.max ? Math.min(100, (shown / h.max) * 100) : 0;
+  const save = async () => {
+    if (draft === null) return;
+    if (draft !== h.value) await onSave(draft);
+    setDraft(null);
+  };
+  return (
+    <div className="vita-habit vita-habit-slide">
+      <div className="vita-habit-line">
+        <b>{h.label}</b>
+        <span>
+          {h.fmt(shown)} / {h.fmt(h.goal)} {h.unit}
+        </span>
+      </div>
+      <input
+        type="range"
+        className={cx("vita-slider", shown >= h.goal && "reached")}
+        style={{ "--pct": `${pct}%` } as React.CSSProperties}
+        min={0}
+        max={h.max}
+        step={h.step}
+        value={shown}
+        disabled={disabled}
+        aria-label={h.label}
+        aria-valuetext={`${h.fmt(shown)} ${h.unit}`}
+        onChange={(e) => setDraft(Number(e.target.value))}
+        onPointerUp={() => void save()}
+        onKeyUp={() => void save()}
+        onBlur={() => void save()}
+      />
+    </div>
+  );
+}
 
 /**
  * Today's habits: water, steps, sleep and mood with the goals the care team set (or the defaults).
@@ -41,10 +79,14 @@ export function HabitsCard({ compact = false }: { compact?: boolean }) {
   if (!d) return null;
   const day = d.days.find((x) => x.date === today) ?? { date: today, steps: null, sleep_hours: null, water_glasses: null, mood: null };
 
+  const water = day.water_glasses ?? 0;
+  const steps = day.steps ?? 0;
+  const sleep = day.sleep_hours ?? 0;
+  // Each slider runs past the goal, and never stops short of what is already logged.
   const habits: Habit[] = [
-    { type: "water_glasses", label: t("hb_water"), unit: t("hb_glasses"), value: day.water_glasses ?? 0, goal: d.goals.water, step: 1, mode: "add", fmt: (v) => String(v) },
-    { type: "steps", label: t("hb_steps"), unit: t("hb_steps_unit"), value: day.steps ?? 0, goal: d.goals.steps, step: 1000, mode: "add", fmt: (v) => v.toLocaleString("en-US") },
-    { type: "sleep_hours", label: t("hb_sleep"), unit: "h", value: day.sleep_hours ?? 0, goal: d.goals.sleepLow, step: 0.5, mode: "set", fmt: (v) => String(v) },
+    { type: "water_glasses", label: t("hb_water"), unit: t("hb_glasses"), value: water, goal: d.goals.water, step: 1, max: Math.max(12, Math.ceil(d.goals.water * 1.5), water), fmt: (v) => String(v) },
+    { type: "steps", label: t("hb_steps"), unit: t("hb_steps_unit"), value: steps, goal: d.goals.steps, step: 500, max: Math.max(15000, d.goals.steps * 2, steps), fmt: (v) => v.toLocaleString("en-US") },
+    { type: "sleep_hours", label: t("hb_sleep"), unit: "h", value: sleep, goal: d.goals.sleepLow, step: 0.5, max: Math.max(12, sleep), fmt: (v) => String(v) },
   ];
   const done = habits.filter((h) => h.value >= h.goal).length + (day.mood != null ? 1 : 0);
 
@@ -65,39 +107,14 @@ export function HabitsCard({ compact = false }: { compact?: boolean }) {
         <h2>{t("hb_title")}</h2>
         <span>{t("hb_done_of", { n: done, total: 4 })}</span>
       </div>
-      {habits.map((h) => {
-        const pct = Math.min(100, h.goal ? (h.value / h.goal) * 100 : 0);
-        const reached = h.value >= h.goal;
-        return (
-          <div key={h.type} className="vita-habit">
-            <div className="vita-habit-main">
-              <div className="vita-habit-line">
-                <b>{h.label}</b>
-                <span>
-                  {h.fmt(h.value)} / {h.fmt(h.goal)} {h.unit}
-                </span>
-              </div>
-              <div className="vita-habit-bar">
-                <i style={{ width: `${pct}%`, background: reached ? "#1D9E75" : "var(--vc-navy)" }} />
-              </div>
-            </div>
-            {h.mode === "set" ? (
-              <span className="vita-habit-btns">
-                <button type="button" aria-label={t("hb_less", { label: h.label })} disabled={busy !== null || h.value <= 0} onClick={() => void run(h.type, () => logHabit(h.type, Math.max(0, h.value - h.step), false), t("hb_saved"))}>
-                  −
-                </button>
-                <button type="button" aria-label={t("hb_more", { label: h.label })} disabled={busy !== null || h.value >= 24} onClick={() => void run(h.type, () => logHabit(h.type, Math.min(24, (h.value || h.goal - h.step) + h.step), false), t("hb_saved"))}>
-                  +
-                </button>
-              </span>
-            ) : (
-              <button type="button" className="vita-habit-add" disabled={busy !== null} onClick={() => void run(h.type, () => logHabit(h.type, h.step, true), reached ? t("hb_saved") : h.value + h.step >= h.goal ? t("hb_goal_reached", { label: h.label }) : t("hb_saved"))}>
-                {busy === h.type ? "…" : `+${h.fmt(h.step)}`}
-              </button>
-            )}
-          </div>
-        );
-      })}
+      {habits.map((h) => (
+        <HabitSlider
+          key={h.type}
+          habit={h}
+          disabled={busy !== null}
+          onSave={(next) => run(h.type, () => logHabit(h.type, next, false), h.value < h.goal && next >= h.goal && h.type !== "sleep_hours" ? t("hb_goal_reached", { label: h.label }) : t("hb_saved"))}
+        />
+      ))}
       <div className="vita-habit vita-habit-mood">
         <div className="vita-habit-main">
           <div className="vita-habit-line">

@@ -70,6 +70,34 @@ export function HubLinks({ links }: { links: Array<{ label: string; icon: React.
   );
 }
 
+/** Switches the section shown below it: a slim tab bar on phones, tiles on wider screens. */
+export function SectionTabs<T extends string>({ label, tabs, value, onChange }: {
+  label: string;
+  tabs: Array<{ id: T; label: string; icon: React.ReactNode; tint?: string; testId?: string }>;
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  // On a phone the bar scrolls sideways: keep the chosen tab in view.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    const on = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (el && on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2 });
+  }, [value]);
+  return (
+    <div className="vita-mh-hub">
+      <div ref={bar} className="vita-hub-links mh-tabs" role="tablist" aria-label={label}>
+        {tabs.map((x) => (
+          <button key={x.id} type="button" role="tab" aria-selected={value === x.id} className="vita-hub-link vita-tap" data-testid={x.testId} onClick={() => onChange(x.id)}>
+            <span className="ic" style={x.tint ? { background: x.tint } : undefined}>{x.icon}</span>
+            <span className="lb">{x.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** F16: account and settings open from the profile picture in the top bar. */
 export function ProfileButton() {
   const { user } = useMe();
@@ -79,6 +107,13 @@ export function ProfileButton() {
       <Photo url={user?.profile?.profile_picture} size={40} />
     </button>
   );
+}
+
+const Embedded = createContext(false);
+
+/** A screen shown inside another page (a My Health section): its header shrinks to just its actions. */
+export function EmbeddedScreen({ children }: { children: React.ReactNode }) {
+  return <Embedded.Provider value>{children}</Embedded.Provider>;
 }
 
 export function AppBar({
@@ -103,6 +138,7 @@ export function AppBar({
 }) {
   const goBack = useBack(backTo);
   const quickLog = useQuickLog();
+  const embedded = useContext(Embedded);
   // The section's illustrated icon (same as the web top bar) sits left of the title, on every width.
   const section = tabFor(useAppPath());
   const sectionIcon = section ? NAV_ILLU[section] : undefined;
@@ -118,6 +154,7 @@ export function AppBar({
       </div>
     );
   }
+  if (embedded) return actions ? <div className="vita-embedded-actions">{actions}</div> : null;
   return (
     <header className="vita-appbar">
       {bubbles ? <AppBarBubbles /> : null}

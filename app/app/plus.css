@@ -2030,8 +2030,6 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 @media (min-width: 900px) { .vita-ins:not(.embedded) { max-width: 760px; margin: 0 auto; width: 100%; } }
 
 /* Learn: library entry for members without a programme (same padding as the path card). */
-.vita-learn-lib { padding: 0 16px 4px; }
-.vita-learn-lib .ac-lib-row { margin-top: 8px; }
 
 /* ── 24 Nov 2026: Home redesign. Compact hero with "today at a glance" rings, one Today's plan checklist,
    compact reading tiles, the insights headline, and a slim emergency strip. Classes are `vh-*`. ─────── */
@@ -2326,10 +2324,15 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vita-ft-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
 .vita-ft-head h2 { margin: 0; font-size: 16.5px; font-weight: 800; color: var(--vc-navy); }
 .vita-ft-head span { font-size: 12.5px; font-weight: 700; color: rgba(var(--vc-navy-rgb),0.5); }
-.vita-ft-row { padding: 8px 0; }
-.vita-ft-line { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
-.vita-ft-line b { flex: 1; color: var(--vc-ink); }
-.vita-ft-line span { font-size: 13px; font-weight: 800; color: var(--vc-navy); }
+.vita-ft-rings { list-style: none; margin: 0; padding: 8px 0 4px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.vita-ft-rings li { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.vita-ft-rings b { margin-top: 6px; font-size: 13px; color: var(--vc-ink); }
+.vita-ft-rings small { font-size: 11.5px; font-weight: 700; color: rgba(var(--vc-navy-rgb),0.5); }
+.vita-ft-ring { position: relative; width: 100%; max-width: 84px; aspect-ratio: 1; display: grid; place-items: center; }
+.vita-ft-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 7; stroke-linecap: round; }
+.vita-ft-ring .track { stroke: rgba(var(--vc-navy-rgb),0.09); }
+.vita-ft-ring > span { font-size: 17px; font-weight: 800; color: var(--vc-ink); }
+.vita-ft-ring em { margin-left: 1px; font-style: normal; font-size: 11px; color: rgba(var(--vc-navy-rgb),0.55); }
 .vita-ft-note { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; line-height: 1.45; color: rgba(var(--vc-navy-rgb),0.55); }
 .vita-ft-plan { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin: 0 -10px; border-radius: 8px; border-top: 1px solid rgba(var(--vc-navy-rgb),0.06); }
 .vita-ft-plan.now { background: var(--vc-tile-peach); border-top-color: transparent; }
@@ -2778,24 +2781,7 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vita-root[data-theme="dark"] .vita-oncall-tag { background: rgba(244, 124, 32, 0.22); color: #ffb27a; }
 
 /* A11: My Health on one page (accordion; list + right panel from 1024px). */
-.mh-scroll { padding-top: 8px; }
-.mh-sub { margin: 4px 0 12px; font-size: 14px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.6); }
-.mh-wrap { display: grid; gap: 12px; align-items: start; }
-.mh-wrap.wide { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; }
-.mh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.mh-item { border-radius: 16px; background: var(--vc-surface); border: 1px solid rgba(var(--vc-navy-rgb), 0.08); box-shadow: var(--vc-card-shadow); overflow: hidden; }
-.mh-item.on { border-color: #0b2c4d; }
-.vita-root .mh-row { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: none; text-align: left; color: var(--vc-ink); }
-.mh-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; }
-.mh-val { display: inline-flex; align-items: baseline; gap: 4px; font-size: 16px; }
-.mh-val b { font-weight: 800; }
-.mh-val small { font-size: 12px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.55); }
-.mh-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.mh-chev { transition: transform 0.2s; color: rgba(var(--vc-navy-rgb), 0.5); flex: none; }
-.mh-item.on .mh-chev { transform: rotate(180deg); }
-.mh-body { animation: vita-fade 0.2s ease; }
 .mh-panel { padding: 4px 14px 16px; }
-.mh-wrap.wide .mh-side { position: sticky; top: 96px; border-radius: 16px; background: var(--vc-surface); border: 1px solid rgba(var(--vc-navy-rgb), 0.08); box-shadow: var(--vc-card-shadow); padding-top: 12px; }
 .mh-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; }
 .mh-pill.tone-ok { background: rgba(29, 158, 117, 0.14); color: #0b6a4c; }
 .mh-pill.tone-warn { background: rgba(232, 137, 12, 0.16); color: #7a4a00; }
@@ -2810,12 +2796,7 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .mh-history li span { flex: 1; text-align: right; color: rgba(var(--vc-navy-rgb), 0.55); font-weight: 600; }
 .mh-wait { font-style: normal; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; background: rgba(244, 124, 32, 0.14); color: #b4580e; }
 .mh-wait.ok { background: rgba(29, 158, 117, 0.14); color: #0b6a4c; }
-.vita-root .mh-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; padding: 8px 0; background: none; font-size: 14px; font-weight: 800; color: #0b2c4d; text-decoration: underline; text-underline-offset: 3px; }
-.mh-doses { list-style: none; margin: 0; padding: 0; display: grid; }
-.mh-doses li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(var(--vc-navy-rgb), 0.07); }
-.mh-doses li:first-child { border-top: 0; }
-.mh-doses li > span { flex: 1; display: grid; }
-.mh-doses small { color: rgba(var(--vc-navy-rgb), 0.55); font-weight: 600; }
+.vita-root .mh-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; padding: 8px 0; background: none; font-size: 14px; font-weight: 800; color: var(--vc-ink); text-decoration: underline; text-underline-offset: 3px; }
 .vita-root .mh-take { min-height: 40px; padding: 0 18px; border-radius: 999px; background: #f47c20; color: #fff; font-weight: 800; }
 @media (max-width: 380px) { .mh-actions { grid-template-columns: 1fr; } }
 .vita-root[data-theme="dark"] .mh-item.on { border-color: rgba(255, 255, 255, 0.35); }
@@ -2828,3 +2809,45 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vita-root .vita-sym .opts button.on { background: #0b2c4d; color: #fff; border-color: #0b2c4d; }
 .mh-band { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: rgba(var(--vc-navy-rgb), 0.65); }
 .mh-band i { width: 14px; height: 10px; border-radius: 3px; background: rgba(29, 158, 117, 0.3); flex: none; }
+
+/* My Health: section tabs on top, the chosen section below */
+.vita-root .mh-tabs .vita-hub-link[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--vc-action), var(--vc-card-shadow); }
+.vita-mc.on { border-color: var(--vc-action); }
+.vita-mc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vita-mh-section.mh-detail { padding-top: 0; scroll-margin-top: 90px; }
+.mh-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.mh-detail-head .vita-mh-title { margin: 0; }
+.mh-detail-card { padding-top: 14px; border-radius: 22px; background: var(--vc-surface); border: 1px solid rgba(var(--vc-navy-rgb), 0.06); box-shadow: var(--vc-card-shadow); }
+.mh-embed .vita-page { min-height: 0 !important; height: auto !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.mh-embed .vita-page > div { overflow: visible !important; }
+.mh-embed .vita-page .vita-scroll, .vita-app.has-dock .mh-embed .vita-scroll { padding: 0 !important; }
+.vita-embedded-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+.vita-root .vita-embedded-actions button { background: var(--vc-surface) !important; color: var(--vc-ink) !important; box-shadow: var(--vc-card-shadow); }
+.mh-embed .vita-page > div:not(.vita-scroll):not(.vita-embedded-actions) { padding-left: 0 !important; padding-right: 0 !important; }
+.mh-detail-card .mh-chart:has(> .mh-none) { height: auto; margin: 4px 0 0; }
+.vita-mh [role="tabpanel"] > .vita-mh-section { padding-bottom: 8px; }
+.vita-mh [role="tabpanel"] > .vita-mh-section:last-child, .vita-mh > .mh-embed { padding-bottom: 48px; }
+.vita-mh > .mh-embed { padding-top: 20px; }
+
+/* Phone: the section picker is a slim underline tab bar, not tiles. */
+@media (max-width: 767.98px) {
+  .vita-mh-hub { padding: 0; }
+  .vita-root .vita-hub-links.mh-tabs { position: relative; display: flex; gap: 0; padding: 0 8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--vc-line); }
+  .mh-tabs::-webkit-scrollbar { display: none; }
+  .vita-root .mh-tabs .vita-hub-link { flex: 1 0 auto; flex-direction: row; justify-content: center; align-items: center; min-height: 46px; padding: 0 12px; border: 0; border-radius: 0; background: none; box-shadow: none; color: rgba(var(--vc-navy-rgb), 0.58); }
+  .vita-root .mh-tabs .vita-hub-link[aria-selected="true"] { color: var(--vc-ink); box-shadow: inset 0 -3px 0 var(--vc-action); }
+  .mh-tabs .vita-hub-link .ic { display: none; }
+  .mh-tabs .vita-hub-link .lb { font-size: 14px; white-space: nowrap; }
+}
+
+/* Today's habits as sliders */
+.vita-habit.vita-habit-slide { display: block; }
+.vita-slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 28px; margin: 4px 0 -4px; background: transparent; cursor: pointer; --fill: var(--vc-navy); }
+.vita-slider.reached { --fill: #1d9e75; }
+.vita-slider:disabled { cursor: default; opacity: 0.6; }
+.vita-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(to right, var(--fill) var(--pct), rgba(var(--vc-navy-rgb), 0.1) var(--pct)); }
+.vita-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; background: #fff; border: 3px solid var(--vc-action); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.vita-slider::-moz-range-track { height: 8px; border-radius: 99px; background: rgba(var(--vc-navy-rgb), 0.1); }
+.vita-slider::-moz-range-progress { height: 8px; border-radius: 99px; background: var(--fill); }
+.vita-slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--vc-action); }
+.vita-slider:focus-visible { outline: 2px solid var(--vc-action); outline-offset: 2px; border-radius: 8px; }

@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CloudCross, InfoCircle, Lock, TickCircle } from "@/lib/plus/icons";
+import { ArrowRight3, Book1, InfoCircle, Lock, TickCircle } from "@/lib/plus/icons";
+import "../academy/academy.css";
+import { Art, weekScene } from "../academy/art";
+import { useAcademyText } from "../academy/text";
 import {
   canOpenWeek,
   completeAcademyLesson,
@@ -11,18 +14,21 @@ import {
   type AcademyLesson,
   type AcademyPath,
   type AcademyWeek,
-  type WeekState,
 } from "@/lib/plus/academy-path";
 import { useLanguage, useT } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { mobileRequest } from "@/lib/plus/client/api";
-import { ActionButton, AppBar, CenterSpinner, useFeedback } from "../ui/vita";
+import { ActionButton, AppBar, CenterSpinner, EmptyState, useFeedback } from "../ui/vita";
 
 const navyA = (a: number) => `rgba(var(--vc-navy-rgb),${a})`;
 
-/** Compact 12-week path card above the Learn article tabs — mirrors Flutter YourPathBlock. */
-export function YourPathBlock() {
+/**
+ * Learn for members without a programme course: the same hero, tiles, Today list and 12 weeks as
+ * My programme, built from the free path. Only week 1 is open until they join.
+ */
+export function YourPathBlock({ libraryCount = 0 }: { libraryCount?: number }) {
   const t = useT();
+  const T = useAcademyText();
   const { language } = useLanguage();
   const { push } = usePlusPaths();
   const { toast } = useFeedback();
@@ -46,140 +52,97 @@ export function YourPathBlock() {
     void reload();
   }, [reload]);
 
-  const openWeek = (week: AcademyWeek) => {
-    if (!canOpenWeek(week)) {
-      toast(week.lockedReason ? textOf(week.lockedReason, language) : t("your_path_locked"));
+  if (loading && !path) return <CenterSpinner />;
+  if (!path) {
+    return error ? <EmptyState title={t("your_path_load_error")} actionLabel={t("retry")} onAction={() => void reload()} /> : null;
+  }
+
+  const free = !path.enrolment.enrolled;
+  const week = weekByNumber(path, path.currentWeek) ?? path.weeks[0];
+  const lessons = week?.lessons ?? [];
+  const done = lessons.filter((l) => l.completed).length;
+  const next = lessons.find((l) => !l.completed) ?? lessons[0];
+  const open = (w: AcademyWeek, lessonId: string) => push(`/academy/${w.week}/${lessonId}`);
+  const openWeek = (w: AcademyWeek) => {
+    if (!canOpenWeek(w)) {
+      toast(w.lockedReason ? textOf(w.lockedReason, language) : t("your_path_locked"));
       return;
     }
-    const lesson = week.lessons[0];
-    if (!lesson) return;
-    push(`/academy/${week.week}/${lesson.id}`);
+    if (w.lessons[0]) open(w, w.lessons[0].id);
   };
 
   return (
-    <div style={{ padding: "12px 16px 4px" }}>
-      <div
-        style={{
-          background: "var(--vc-surface)",
-          borderRadius: 14,
-          border: "1px solid var(--vc-line)",
-          boxShadow: `0 10px 24px ${navyA(0.06)}`,
-          padding: "12px 14px",
-        }}
-      >
-        {loading && !path ? (
-          <div style={{ height: 96, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <CenterSpinner />
-          </div>
-        ) : error && !path ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <CloudCross size={18} color="var(--vc-muted)" />
-            <div style={{ flex: 1, fontSize: 13, color: "var(--vc-body)" }}>{t("your_path_load_error")}</div>
-            <button type="button" onClick={() => void reload()} style={{ border: 0, background: "none", color: "var(--vc-navy)", fontWeight: 700, fontSize: 13 }}>
-              {t("retry")}
-            </button>
-          </div>
-        ) : path ? (
-          <PathCard path={path} language={language} onOpenWeek={openWeek} />
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function PathCard({
-  path,
-  language,
-  onOpenWeek,
-}: {
-  path: AcademyPath;
-  language: string;
-  onOpenWeek: (week: AcademyWeek) => void;
-}) {
-  const t = useT();
-  const subtitle = path.enrolment.enrolled ? t("your_path_week_of", { week: path.currentWeek }) : t("your_path_free");
-  const progress = t("your_path_progress", { done: path.lessonsDone, total: path.lessonsTotal });
-  return (
-    <div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <div style={{ flex: 1, fontSize: 16, fontWeight: 800, color: "var(--vc-ink)", letterSpacing: -0.2 }}>{t("your_path")}</div>
-        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--vc-muted)" }}>{progress}</div>
-      </div>
-      <div style={{ marginTop: 2, fontSize: 13, color: "var(--vc-body)" }}>{subtitle}</div>
-      <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.35, color: "var(--vc-muted)" }}>{textOf(path.placeholderNotice, language)}</div>
-      {path.units.map((unit) => (
-        <div key={unit.id} style={{ marginTop: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "var(--vc-muted)", letterSpacing: 0.2 }}>{textOf(unit.title, language)}</div>
-          <div style={{ display: "flex", marginTop: 6 }}>
-            {unit.weekNumbers.map((number) => {
-              const week = weekByNumber(path, number);
-              return (
-                <div key={number} style={{ flex: 1, padding: "0 3px" }}>
-                  <WeekDot week={week} fallbackWeek={number} onClick={() => week && onOpenWeek(week)} />
-                </div>
-              );
-            })}
+    <section className="ac-home" aria-label={t("your_path")}>
+      {week ? (
+        <div className="ac-hero">
+          <div className="ac-hero-art"><Art scene={weekScene(week.week)} label={textOf(week.title, language)} /></div>
+          <div className="ac-hero-tx">
+            <span className="ac-hero-kicker">{t("your_path")}{free ? ` · ${t("yp_free")}` : ""}</span>
+            <h2>{T.week} {week.week}: {textOf(week.title, language)}</h2>
+            <p>{t("yp_lessons_week", { done, n: lessons.length })}</p>
+            <div className="ac-bar light"><i style={{ width: `${lessons.length ? (done / lessons.length) * 100 : 0}%` }} /></div>
+            {next ? (
+              <button type="button" className="ac-btn primary block" onClick={() => open(week, next.id)}>
+                {T.continue}: {textOf(next.title, language)} <ArrowRight3 size={18} color="currentColor" />
+              </button>
+            ) : null}
           </div>
         </div>
-      ))}
-    </div>
-  );
-}
+      ) : null}
 
-function WeekDot({
-  week,
-  fallbackWeek,
-  onClick,
-}: {
-  week: AcademyWeek | undefined;
-  fallbackWeek: number;
-  onClick: () => void;
-}) {
-  const state: WeekState = week?.state ?? "locked";
-  const number = week?.week ?? fallbackWeek;
-  let fill = "var(--vc-surface-muted)";
-  let ring = "var(--vc-line)";
-  let ink = "rgba(var(--vc-navy-rgb),0.35)";
-  let showLock = false;
-  let showCheck = false;
-  if (state === "done") {
-    fill = "var(--vc-mint)";
-    ring = "var(--vc-mint)";
-    ink = "var(--vc-teal)";
-    showCheck = true;
-  } else if (state === "current") {
-    fill = "var(--vc-teal)";
-    ring = "var(--vc-teal)";
-    ink = "#fff";
-  } else if (state === "open") {
-    fill = "var(--vc-surface)";
-    ring = "var(--vc-teal)";
-    ink = "var(--vc-teal)";
-  } else {
-    showLock = true;
-  }
-  return (
-    <button type="button" onClick={onClick} aria-label={`Week ${number}, ${state}`} style={{ width: "100%", border: 0, background: "none", padding: 0, cursor: "pointer" }}>
-      <span
-        style={{
-          width: 32,
-          height: 32,
-          margin: "0 auto",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 999,
-          background: fill,
-          border: `${state === "open" ? 1.5 : 1}px solid ${ring}`,
-          color: ink,
-          fontSize: 13,
-          fontWeight: 800,
-        }}
-      >
-        {showLock ? <Lock size={14} color={ink} /> : showCheck ? <TickCircle size={16} color={ink} variant="Bold" /> : number}
-      </span>
-      <span style={{ display: "block", marginTop: 2, fontSize: 13, fontWeight: 600, color: "var(--vc-muted)" }}>{number}</span>
-    </button>
+      <div className="ac-tiles three">
+        <div className="ac-tile"><b>{path.currentWeek}/12</b><span>{T.weeks}</span></div>
+        <div className="ac-tile"><b>{path.lessonsDone}/{path.lessonsTotal}</b><span>{t("yp_lessons")}</span></div>
+        <div className="ac-tile"><b>{libraryCount}</b><span>{t("yp_library_items")}</span></div>
+      </div>
+
+      <div className="ac-home-grid">
+        <div>
+          <h3 className="ac-sec">{T.today}</h3>
+          <div className="ac-card ac-today">
+            {week
+              ? lessons.map((l) => (
+                  <button key={l.id} type="button" className={`ac-todo ${l.completed ? "done" : ""}`} onClick={() => open(week, l.id)}>
+                    <span className="ac-tick">{l.completed ? <TickCircle size={16} color="currentColor" variant="Bold" /> : <Book1 size={18} color="currentColor" />}</span>
+                    <span className="ac-todo-tx"><b>{textOf(l.title, language)}</b><small>{textOf(week.title, language)}</small></span>
+                    <ArrowRight3 size={16} color="currentColor" />
+                  </button>
+                ))
+              : null}
+          </div>
+          {/* Said for as long as these lessons are stand-ins for the approved curriculum. */}
+          <p className="ac-muted ac-small">{textOf(path.placeholderNotice, language)}</p>
+        </div>
+        <div>
+          <h3 className="ac-sec">{T.your12}</h3>
+          <div className="ac-card">
+            <div className="ac-weeks">
+              {path.weeks.filter((w) => w.week >= 1 && w.week <= 12).map((w) => (
+                <button key={w.week} type="button" className={`ac-wk ${w.state}`} aria-label={`${T.week} ${w.week}`} onClick={() => openWeek(w)}>
+                  <i>{w.state === "done" ? <TickCircle size={16} color="currentColor" variant="Bold" /> : w.state === "locked" ? <Lock size={13} color="currentColor" /> : w.week}</i>
+                  <span>{w.week}</span>
+                </button>
+              ))}
+            </div>
+            {free ? (
+              <>
+                <p className="ac-muted ac-small">{t("your_path_free")}</p>
+                <button type="button" className="ac-btn primary block" onClick={() => push("/plans")}>
+                  {t("yp_join")} <ArrowRight3 size={18} color="currentColor" />
+                </button>
+              </>
+            ) : null}
+          </div>
+          {libraryCount > 0 ? (
+            <button type="button" className="ac-lib-row" onClick={() => push("/learn/library")}>
+              <span className="ac-lib-ic"><Book1 size={22} color="currentColor" /></span>
+              <span><b>{T.exploreLibrary}</b><small>{T.librarySub(libraryCount)}</small></span>
+              <ArrowRight3 size={18} color="currentColor" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }
 

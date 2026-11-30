@@ -7,6 +7,8 @@ import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { fetchProtectedBlob, mobileRequest, MobileApiError } from "@/lib/plus/client/api";
 import { invalidate, useResource } from "@/lib/plus/client/use-resource";
 import { PROGRAMME_CONFIG_KEY } from "@/lib/plus/client/programme-config";
+import { CREDIT_KEY, usePaidCredit } from "@/lib/plus/client/care-plan";
+import { PaidBanner } from "../plans/paid-banner";
 import {
   canPay,
   formatMoney,
@@ -133,6 +135,7 @@ export function ProgrammesScreen() {
         </div>
       ) : (
         <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px 28px" }}>
+          <PaidBanner style={{ marginBottom: 14 }} />
           <p style={{ margin: "4px 2px 16px", fontSize: 14, lineHeight: 1.45, color: navyA(0.6) }}>{t("programmes_intro")}</p>
           <div className="vita-flex-list">
             {rows.map((p) => (
@@ -159,6 +162,7 @@ export function ProgrammeDetailScreen({ code }: { code: string }) {
   const { toast } = useFeedback();
   const list = useProgrammes();
   const p = (list.data ?? []).find((x) => x.code === code) ?? null;
+  const credit = usePaidCredit().data;
   // W15 (BL-147): the safety questions come before a trial or enrolment starts.
   const [asking, setAsking] = useState<"trial" | "enrol" | null>(null);
   const [answers, setAnswers] = useState<SafetyAnswers>(EMPTY_SAFETY);
@@ -171,6 +175,7 @@ export function ProgrammeDetailScreen({ code }: { code: string }) {
       const body = await mobileRequest(`/api/v1/mobile/programmes/${encodeURIComponent(code)}/${kind}`, { method: "POST", body: { eligibility: safetyPayload(answers, p.asksInsulin) } });
       const e = normalizeEnrolment(body);
       refreshProgrammeData();
+      invalidate(CREDIT_KEY);
       if (kind === "trial") toast(t("programme_started_trial"));
       replace(`/programmes/enrolments/${e.id}`);
     } catch (error) {
@@ -291,9 +296,9 @@ export function ProgrammeDetailScreen({ code }: { code: string }) {
             <ActionButton full label={t("programme_open")} onClick={() => push(`/programmes/enrolments/${p.myEnrolment!.id}`)} />
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {p.trialAvailable ? <ActionButton full tone="teal" label={t("programme_start_trial", { days: p.trialDays })} onClick={() => setAsking("trial")} /> : null}
-              <ActionButton full label={t("programme_join_pay", { price: formatMoney(p.price) })} onClick={() => setAsking("enrol")} />
-              {!p.trialAvailable ? <p style={{ margin: "2px 0 0", textAlign: "center", fontSize: 13, color: navyA(0.5) }}>{t("programme_trial_used")}</p> : null}
+              {p.trialAvailable && !credit ? <ActionButton full tone="teal" label={t("programme_start_trial", { days: p.trialDays })} onClick={() => setAsking("trial")} /> : null}
+              <ActionButton full label={credit ? t("paid_join") : t("programme_join_pay", { price: formatMoney(p.price) })} onClick={() => setAsking("enrol")} />
+              {!p.trialAvailable && !credit ? <p style={{ margin: "2px 0 0", textAlign: "center", fontSize: 13, color: navyA(0.5) }}>{t("programme_trial_used")}</p> : null}
             </div>
           )}
         </div>

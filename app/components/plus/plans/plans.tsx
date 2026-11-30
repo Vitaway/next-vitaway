@@ -7,10 +7,12 @@ import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useBack } from "@/lib/plus/nav";
 import { asList, mobileRequest, MobileApiError } from "@/lib/plus/client/api";
 import { useMe, useSubscription } from "@/lib/plus/client/data";
-import { useCarePlan, useMembershipPackages, type MembershipPackage } from "@/lib/plus/client/care-plan";
+import { CREDIT_KEY, useCarePlan, useMembershipPackages, type MembershipPackage } from "@/lib/plus/client/care-plan";
 import { invalidate } from "@/lib/plus/client/use-resource";
 import { ActionButton, AppBar, Card, CenterSpinner, DotSpinner, Modal, cx, useFeedback } from "../ui/vita";
 import { CheckoutPanel } from "./checkout";
+import { PaidBanner } from "./paid-banner";
+import { MembershipPayment } from "./membership-payment";
 
 const navyA = (a: number) => `rgba(var(--vc-navy-rgb),${a})`;
 const ACCENT = "#2BB3A3";
@@ -86,7 +88,7 @@ function applyPlanRows(body: Array<Record<string, unknown>>): PlanOption[] {
   return next;
 }
 
-export type PaymentRequest = { planId?: number | null; packageId?: number | null; serviceId?: string | null; price: number; planTitle?: string; renews?: string; promoCode?: string };
+export type PaymentRequest = { membershipReference?: string; checkoutUrl?: string | null; testPayment?: boolean; planId?: number | null; packageId?: number | null; serviceId?: string | null; price: number; planTitle?: string; renews?: string; promoCode?: string };
 
 export function stashPayment(req: PaymentRequest) {
   try {
@@ -186,21 +188,80 @@ function PriceCard({ pack, selected, best, onSelect }: { pack: MembershipPackage
   );
 }
 
-function MembershipPlans({ packages, onOpenProgrammes }: { packages: MembershipPackage[]; onOpenProgrammes: () => void }) {
+function MembershipPlans({ packages }: { packages: MembershipPackage[] }) {
   const t = useT();
   const care = useCarePlan();
+  const { push, replace } = usePlusPaths();
+  const { toast } = useFeedback();
+  const { user } = useMe();
+  const sub = useSubscription();
   const [selected, setSelected] = useState(0);
+  const [busy, setBusy] = useState(false);
   const ordered = [...packages].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   const current = ordered[Math.min(selected, Math.max(0, ordered.length - 1))] ?? null;
-  const onTrial = care.onTrial;
+  const onTrial = care.onTrial || sub.onTrial;
+  const trialDays = care.onTrial ? care.daysLeft : sub.daysLeft;
   const best = bestValueCode(ordered);
   const cta = !current
     ? t("choose_plan")
     : current.billing === "free"
       ? onTrial
-        ? t("home_trial_days_left", { days: `${care.daysLeft}` })
-        : t("plans_start_trial")
+        ? t("home_trial_days_left", { days: `${trialDays}` })
+        : sub.canTrial
+          ? t("plans_start_trial")
+          : t("trial_already_used")
       : t("plans_continue", { plan: current.name, price: priceLabel(current.price_rwf) });
+
+  /** The free trial starts with one tap; programme and safety questions come later. */
+  const startTrial = async () => {
+    const today = new Date();
+    const end = new Date(today.getTime() + 14 * 86_400_000);
+    const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    try {
+      await mobileRequest("/subscriptions/", { method: "POST", body: { plan: 1, user: user?.id, start_date: ymd(today), end_date: ymd(end) } });
+      invalidate("/subscriptions/", "/me/");
+      toast(t("plan_activated"));
+      replace("/home");
+    } catch (error) {
+      const body = error instanceof MobileApiError ? (error.body as { detail?: unknown } | undefined) : undefined;
+      toast(String(body?.detail ?? "") || t("trial_start_failed"), { error: true });
+    }
+  };
+
+  /** Straight to IremboPay. The programme is chosen after the payment. */
+  const pay = async (pack: MembershipPackage) => {
+    // Open the tab inside the click so the browser allows it; point it at checkout once the invoice exists.
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const invoice = await mobileRequest<{ reference: string; payment_url: string | null; test_payment?: boolean }>(`/api/v1/mobile/membership-packages/${encodeURIComponent(pack.code)}/pay`, { method: "POST", body: {} });
+      stashPayment({ membershipReference: invoice.reference, checkoutUrl: invoice.payment_url, testPayment: invoice.test_payment, planTitle: pack.name, price: pack.price_rwf });
+      invalidate("/transactions/");
+      if (invoice.payment_url) {
+        if (tab) tab.location.href = invoice.payment_url;
+        else return window.location.assign(invoice.payment_url);
+      } else tab?.close();
+      push("/payment");
+    } catch (error) {
+      tab?.close();
+      const body = error instanceof MobileApiError ? (error.body as { code?: unknown; message?: unknown } | undefined) : undefined;
+      toast(typeof body?.message === "string" && body.message ? body.message : t("network_error"), { error: body?.code !== "already_paid" });
+      if (body?.code === "already_paid") {
+        invalidate(CREDIT_KEY);
+        push("/programmes");
+      }
+    }
+  };
+
+  const choose = async () => {
+    if (!current || busy) return;
+    setBusy(true);
+    try {
+      await (current.billing === "free" ? startTrial() : pay(current));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="vita-page w-wide" style={{ background: "var(--vc-canvas)" }}>
       <AppBar title={t("plans")} />
@@ -208,20 +269,21 @@ function MembershipPlans({ packages, onOpenProgrammes }: { packages: MembershipP
         <div className="vita-pricing-intro">
           {onTrial ? (
             <p className="trial" data-testid="free-trial-days">
-              {t("home_trial_days_left", { days: `${care.daysLeft}` })}
+              {t("home_trial_days_left", { days: `${trialDays}` })}
             </p>
           ) : (
             <h2>{t("plans_elevate_title")}</h2>
           )}
           <p>{t("plans_legal_note")}</p>
         </div>
+        <PaidBanner onChoose={() => push("/programmes")} style={{ marginBottom: 16 }} />
         <div className="vita-price-grid" role="radiogroup" aria-label={t("plans_elevate_title")}>
           {ordered.map((pack, i) => (
             <PriceCard key={pack.code} pack={pack} selected={selected === i} best={pack.code === best} onSelect={() => setSelected(i)} />
           ))}
         </div>
         <div className="vita-pricing-cta">
-          <ActionButton full label={cta} disabled={onTrial && current?.billing === "free"} icon={<ArrowRight3 size={18} color="currentColor" />} onClick={onOpenProgrammes} />
+          <ActionButton full label={cta} loading={busy} disabled={busy || (current?.billing === "free" && (onTrial || !sub.canTrial))} icon={<ArrowRight3 size={18} color="currentColor" />} onClick={() => void choose()} />
         </div>
       </div>
     </div>
@@ -306,7 +368,7 @@ export function PlansScreen() {
 
   const features = [t("consultation"), t("chat_video"), t("personal_coach"), t("safe_group")];
   if (!packages.loading && (packages.data?.length ?? 0) > 0) {
-    return <MembershipPlans packages={packages.data ?? []} onOpenProgrammes={() => push("/programmes")} />;
+    return <MembershipPlans packages={packages.data ?? []} />;
   }
   return (
     <div className="vita-page w-wide" style={{ background: "var(--vc-canvas)" }}>
@@ -509,6 +571,7 @@ export function PaymentScreen() {
   };
 
   if (!ready) return <div className="vita-page w-narrow"><AppBar title={t("payment")} /><CenterSpinner /></div>;
+  if (req?.membershipReference) return <MembershipPayment reference={req.membershipReference} checkoutUrl={req.checkoutUrl ?? null} testPayment={req.testPayment} title={req.planTitle ?? ""} price={req.price} />;
   const title = req?.planTitle ?? "Your plan";
   const icon = polling ? (
     <DotSpinner />

@@ -22,19 +22,22 @@ const sameDay = (iso: string, d = new Date()) => {
 };
 
 /**
- * Nutrition · Today vs your targets: protein and fibre from today's meals (never calories, never a score).
+ * Nutrition · Today vs your targets: carbs, protein, fat and fibre from today's meals (never calories, never a score).
+ * A ring fills only where there is a goal (protein and fibre); carbs and fat show the amount alone.
  * Numbers are estimates until the nutritionist checks the meal; the card says so.
  */
 export function FoodTargetsCard({ rows }: { rows: MealPhoto[] }) {
   const { t } = useLanguage();
   const { protein, fibre } = useFoodTargets();
   const today = rows.filter((m) => sameDay(m.eaten_at || m.created_at));
-  const sum = (k: "protein_g" | "fibre_g") => Math.round(today.reduce((a, m) => a + (m.totals?.[k] ?? 0), 0));
-  const p = sum("protein_g"), f = sum("fibre_g");
+  const sum = (k: "carbs_g" | "protein_g" | "fat_g" | "fibre_g") => Math.round(today.reduce((a, m) => a + (m.totals?.[k] ?? 0), 0));
+  const f = sum("fibre_g");
   const estimate = today.some((m) => m.status !== "reviewed" || m.totals?.unverified);
-  const bars: Array<{ label: string; value: number; goal: number | null; color: string }> = [
-    { label: t("ft_protein"), value: p, goal: protein?.goal ?? null, color: "var(--vc-navy)" },
-    { label: t("ft_fibre"), value: f, goal: fibre?.goal ?? null, color: "var(--vc-action)" },
+  const rings: Array<{ label: string; value: number; goal: number | null; color: string }> = [
+    { label: t("ft_carbs"), value: sum("carbs_g"), goal: null, color: "#E8A20C" },
+    { label: t("ft_protein"), value: sum("protein_g"), goal: protein?.goal ?? null, color: "var(--vc-navy)" },
+    { label: t("ft_fat"), value: sum("fat_g"), goal: null, color: "#7C6BC4" },
+    { label: t("ft_fibre"), value: f, goal: fibre?.goal ?? null, color: "#1D9E75" },
   ];
   const fibreLow = fibre?.goal != null && f < fibre.goal;
   return (
@@ -43,26 +46,40 @@ export function FoodTargetsCard({ rows }: { rows: MealPhoto[] }) {
         <h2>{t("ft_title")}</h2>
         <span>{protein?.source === "care_team" || fibre?.source === "care_team" ? t("ft_set_by_team") : t("ft_default")}</span>
       </div>
-      {bars.map((b) => (
-        <div key={b.label} className="vita-ft-row">
-          <div className="vita-ft-line">
-            <b>{b.label}</b>
-            <span>{b.goal != null ? `${b.value} / ${b.goal} g` : `${b.value} g`}</span>
-          </div>
-          {b.goal != null ? (
-            <div className="vita-habit-bar">
-              <i style={{ width: `${Math.min(100, (b.value / b.goal) * 100)}%`, background: b.value >= b.goal ? "#1D9E75" : b.color }} />
-            </div>
-          ) : (
-            <p className="vita-ft-note">{t("ft_no_protein_goal")}</p>
-          )}
-        </div>
-      ))}
+      <ul className="vita-ft-rings">
+        {rings.map((r) => (
+          <li key={r.label}>
+            <Ring value={r.value} goal={r.goal} color={r.color} />
+            <b>{r.label}</b>
+            <small>{r.goal != null ? t("ft_of_goal", { goal: r.goal }) : t("ft_no_target")}</small>
+          </li>
+        ))}
+      </ul>
+      {protein?.goal == null ? <p className="vita-ft-note">{t("ft_no_protein_goal")}</p> : null}
       <p className="vita-ft-note">
         {!today.length ? t("ft_none_today") : fibreLow ? t("ft_fibre_low") : t("ft_ok")}
         {today.length && estimate ? ` ${t("ft_estimate")}` : ""}
       </p>
     </section>
+  );
+}
+
+/** Grams eaten in the middle; the arc is the share of the goal. */
+function Ring({ value, goal, color }: { value: number; goal: number | null; color: string }) {
+  const r = 30;
+  const len = 2 * Math.PI * r;
+  const share = goal ? Math.min(1, value / goal) : 0;
+  return (
+    <span className="vita-ft-ring">
+      <svg viewBox="0 0 72 72" aria-hidden>
+        <circle cx="36" cy="36" r={r} className="track" style={goal == null ? { stroke: color, opacity: 0.28 } : undefined} />
+        {share > 0 ? <circle cx="36" cy="36" r={r} stroke={color} strokeDasharray={`${share * len} ${len}`} transform="rotate(-90 36 36)" /> : null}
+      </svg>
+      <span>
+        {value}
+        <em>g</em>
+      </span>
+    </span>
   );
 }
 
