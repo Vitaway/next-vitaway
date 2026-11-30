@@ -1,0 +1,119 @@
+/**
+ * Coach side of the app. It signs in like the care console (email, password, emailed code) and keeps its
+ * own session, apart from the member session, so "My health" and client work never mix.
+ */
+import { APIError } from "@/lib/api/client";
+import { apiBase } from "./auth-api";
+import { isCoachIdle, isCoachUser } from "./coach-rules";
+
+const KEY = "vitaway.plus.coach";
+
+export type CoachSession = {
+  token: string;
+  name: string;
+  email: string;
+  lastActive: number;
+};
+
+type LoginPayload = {
+  mfaRequired?: boolean;
+  challengeToken?: string;
+  token?: string;
+  user?: { email?: string; displayName?: string; role?: string; roles?: string[] };
+};
+
+async function request<T>(path: string, init: { method?: string; token?: string; body?: unknown } = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase()}/api/v1${path}`, {
+      method: init.method ?? "GET",
+      headers: {
+        Accept: "application/json",
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+      },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+      // The member cookie must not travel with staff requests.
+      credentials: "omit",
+      cache: "no-store",
+    });
+  } catch {
+    throw new APIError("No connection. Check your internet and try again.", 0);
+  }
+  const payload = (await response.json().catch(() => null)) as { success?: boolean; data?: T; message?: string; error?: string } | null;
+  if (!response.ok) {
+    throw new APIError(payload?.error || payload?.message || "Something went wrong. Please try again.", response.status, payload);
+  }
+  return (payload && payload.data !== undefined ? payload.data : payload) as T;
+}
+
+export function loadCoachSession(now = Date.now()): CoachSession | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(KEY) ?? "null") as CoachSession | null;
+    if (!saved?.token) return null;
+    if (isCoachIdle(saved.lastActive, now)) {
+      void signOutCoach();
+      return null;
+    }
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+export function touchCoachSession(now = Date.now()): void {
+  const session = loadCoachSession(now);
+  if (session) window.localStorage.setItem(KEY, JSON.stringify({ ...session, lastActive: now }));
+}
+
+export async function signOutCoach(): Promise<void> {
+  let token: string | undefined;
+  try {
+    token = (JSON.parse(window.localStorage.getItem(KEY) ?? "null") as CoachSession | null)?.token;
+    window.localStorage.removeItem(KEY);
+  } catch {
+    return;
+  }
+  if (token) await request("/auth/logout", { method: "POST", token }).catch(() => undefined);
+}
+
+async function keep(payload: LoginPayload): Promise<CoachSession> {
+  if (!payload.token || !payload.user) throw new APIError("Sign-in did not return a session. Please try again.");
+  if (!isCoachUser(payload.user)) {
+    await request("/auth/logout", { method: "POST", token: payload.token }).catch(() => undefined);
+    throw new APIError("This sign-in is for coaches. Other staff use the Vitaway care console.", 403);
+  }
+  const session: CoachSession = {
+    token: payload.token,
+    name: payload.user.displayName?.trim() || "Coach",
+    email: payload.user.email ?? "",
+    lastActive: Date.now(),
+  };
+  window.localStorage.setItem(KEY, JSON.stringify(session));
+  return session;
+}
+
+export type CoachSignIn = { kind: "code"; challengeToken: string } | { kind: "session"; session: CoachSession };
+
+export async function coachSignIn(email: string, password: string): Promise<CoachSignIn> {
+  const payload = await request<LoginPayload>("/auth/login", { method: "POST", body: { email, password, portal: "clinic" } });
+  if (payload.mfaRequired && payload.challengeToken) return { kind: "code", challengeToken: payload.challengeToken };
+  return { kind: "session", session: await keep(payload) };
+}
+
+export async function coachConfirmCode(challengeToken: string, code: string): Promise<CoachSession> {
+  return keep(await request<LoginPayload>("/auth/mfa/verify", { method: "POST", body: { challengeToken, code } }));
+}
+
+/** A signed-in read. An ended session is dropped here; the frame then returns to the sign-in. */
+export async function coachGet<T>(path: string): Promise<T> {
+  const session = loadCoachSession();
+  if (!session) throw new APIError("Please sign in again.", 401);
+  try {
+    return await request<T>(path, { token: session.token });
+  } catch (error) {
+    if (error instanceof APIError && error.statusCode === 401) window.localStorage.removeItem(KEY);
+    throw error;
+  }
+}

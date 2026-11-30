@@ -41,6 +41,7 @@ const APP_PAGE_PREFIXES = [
   "/badges",
   "/challenges",
   "/payment",
+  "/coach",
 ];
 const APP_FILE_PATHS = new Set(["/manifest.webmanifest", "/sw.js"]);
 

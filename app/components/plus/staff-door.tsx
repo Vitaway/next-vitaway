@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { displayAccountName, type PlusSession } from "@/lib/plus/session";
 
 export default function StaffDoor({
@@ -13,6 +14,7 @@ export default function StaffDoor({
   onSignOut: () => Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
+  const { push } = usePlusPaths();
   const canContinueAsClient = session.doors.includes("client_app");
   const desk =
     session.primaryDoor === "partner_portal" ? "the partner portal" : "the Vitaway care console (EHR)";
@@ -27,6 +29,9 @@ export default function StaffDoor({
         available here.
       </p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <button type="button" className="press-btn" onClick={() => push("/coach/signin")}>
+          Coach sign in
+        </button>
         {canContinueAsClient && onContinue ? (
           <button type="button" className="press-btn" onClick={onContinue}>
             Continue as a client

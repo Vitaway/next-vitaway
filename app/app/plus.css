@@ -2851,3 +2851,20 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vita-slider::-moz-range-progress { height: 8px; border-radius: 99px; background: var(--fill); }
 .vita-slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--vc-action); }
 .vita-slider:focus-visible { outline: 2px solid var(--vc-action); outline-offset: 2px; border-radius: 8px; }
+
+/* Coach side: the same dock at every width, since it has no top bar. */
+@media (min-width: 768px) {
+  .coach-shell .vita-dock-wrap { display: block !important; left: 50%; right: auto; width: 520px; transform: translateX(-50%); }
+  .coach-shell .vita-app-main .vita-scroll.with-dock { padding-bottom: var(--vita-dock-space); }
+}
+.coach-shell .vita-dock-item { border: 0; background: transparent; cursor: pointer; font: inherit; }
+.coach-hello { margin: 0 0 12px; font-size: 20px; font-weight: 800; color: var(--vc-navy); }
+.coach-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+@media (min-width: 640px) { .coach-tiles { grid-template-columns: repeat(4, 1fr); } }
+.coach-tiles > div { background: var(--vc-surface); border: 1px solid var(--vc-line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.coach-tiles b { font-size: 24px; font-weight: 800; color: var(--vc-navy); }
+.coach-tiles span, .coach-note { font-size: 13px; color: rgba(var(--vc-navy-rgb), 0.6); }
+.coach-note { margin: 4px 0 0; }
+.coach-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.coach-title { margin: 6px 0 0; font-size: 14px; font-weight: 600; }
+.coach-pill { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(var(--vc-navy-rgb), 0.08); color: var(--vc-navy); white-space: nowrap; }
