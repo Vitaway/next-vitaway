@@ -42,7 +42,6 @@ function ArticleImage({ src, height, radius = 8 }: { src?: string | null; height
 /** Learn: the Academy (programme or the path), then a few recommendations from the library. */
 export function LearnScreen() {
   const t = useT();
-  const { push } = usePlusPaths();
   const academy = useAcademyHome();
   const hasProgramme = Boolean(academy.data?.programme && academy.data.programme.live_items > 0);
   return (

@@ -20,8 +20,6 @@ import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { mobileRequest } from "@/lib/plus/client/api";
 import { ActionButton, AppBar, CenterSpinner, EmptyState, useFeedback } from "../ui/vita";
 
-const navyA = (a: number) => `rgba(var(--vc-navy-rgb),${a})`;
-
 /**
  * Learn for members without a programme course: the same hero, tiles, Today list and 12 weeks as
  * My programme, built from the free path. Only week 1 is open until they join.

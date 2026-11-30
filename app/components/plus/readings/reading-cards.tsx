@@ -1,6 +1,6 @@
 "use client";
 
-import { Add, ArrowRight3, Heart } from "@/lib/plus/icons";
+import { Add, ArrowRight3 } from "@/lib/plus/icons";
 import { useLanguage, useT } from "@/lib/plus/i18n";
 import { alertTone, storedAlertOf } from "@/lib/plus/alert-feedback";
 import { formatGlucose, formatGlucoseUnitBoth, useGlucoseUnit } from "@/lib/plus/units";
