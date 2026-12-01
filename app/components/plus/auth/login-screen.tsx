@@ -27,7 +27,7 @@ import {
   takePrefill,
 } from "./auth-ui";
 import { useLegal } from "../legal/legal-dialog";
-import { googleClientId, requestGoogleAccessToken } from "./google";
+import { googleClientId, preloadGoogleSignIn, requestGoogleAccessToken } from "./google";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -54,6 +54,8 @@ export default function LoginScreen() {
   const [pwError, setPwError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+
+  useEffect(() => preloadGoogleSignIn(), []);
 
   useEffect(() => {
     const prefill = takePrefill();

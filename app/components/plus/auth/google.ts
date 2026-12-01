@@ -51,11 +51,16 @@ function loadScript(): Promise<void> {
   return loader;
 }
 
+/** Loads Google's script ahead of the tap: Safari blocks a popup that opens after waiting for a download. */
+export function preloadGoogleSignIn(): void {
+  if (googleClientId()) loadScript().catch(() => undefined);
+}
+
 /** Opens the Google account popup; resolves with an access token, or null if cancelled. */
 export async function requestGoogleAccessToken(): Promise<string | null> {
   const clientId = googleClientId();
   if (!clientId) throw new Error("not_configured");
-  await loadScript();
+  if (!window.google?.accounts?.oauth2) await loadScript();
   const oauth2 = window.google?.accounts?.oauth2;
   if (!oauth2) throw new Error("network");
   return new Promise<string | null>((resolve) => {
