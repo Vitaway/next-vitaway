@@ -82,7 +82,11 @@ async function keep(payload: LoginPayload): Promise<CoachSession> {
   if (!payload.token || !payload.user) throw new APIError("Sign-in did not return a session. Please try again.");
   if (!isCoachUser(payload.user)) {
     await request("/auth/logout", { method: "POST", token: payload.token }).catch(() => undefined);
-    throw new APIError("This sign-in is for coaches. Other staff use the Vitaway care console.", 403);
+    const role = String(payload.user.role ?? "").replace(/_/g, " ").trim();
+    throw new APIError(
+      `This sign-in is for coaches${role ? `, and this account is ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}` : ""}. Sign in to the Vitaway care console instead: care.vitaway.org. If this account should be a coach, ask an admin to change its role.`,
+      403,
+    );
   }
   const session: CoachSession = {
     token: payload.token,
@@ -100,6 +104,11 @@ export async function coachSignIn(email: string, password: string): Promise<Coac
   const payload = await request<LoginPayload>("/auth/login", { method: "POST", body: { email, password, portal: "clinic" } });
   if (payload.mfaRequired && payload.challengeToken) return { kind: "code", challengeToken: payload.challengeToken };
   return { kind: "session", session: await keep(payload) };
+}
+
+/** The care console's reset link by email (same reply whether or not the address has an account). */
+export async function coachForgotPassword(email: string): Promise<void> {
+  await request("/auth/staff/forgot-password", { method: "POST", body: { email: email.trim().toLowerCase() } });
 }
 
 export async function coachConfirmCode(challengeToken: string, code: string): Promise<CoachSession> {

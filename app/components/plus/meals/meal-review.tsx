@@ -434,7 +434,7 @@ export function MealReviewItems({
               </button>
               <span style={{ fontSize: 14, fontWeight: 800, color: "var(--vc-teal-ink)", whiteSpace: "nowrap" }}>{n.kcal != null ? `~${n.kcal} kcal` : "—"}</span>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 2 }}>
               {unsure ? (
                 <span data-testid="please-check" style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-chip-orange-ink)", border: "1.4px dashed var(--vc-chip-orange-ink)", borderRadius: 999, padding: "3px 9px" }}>
                   {t("mr_please_check")} · {t("mr_sure", { pct: Math.round((item.confidence ?? 0) * 100) })}
@@ -503,4 +503,4 @@ export function MealReviewItems({
   );
 }
 
-export { PrimaryButton };
+export { FoodArt, PrimaryButton };

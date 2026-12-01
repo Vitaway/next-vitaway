@@ -1,0 +1,24 @@
+/* Send a meal photo: photo, meal, go. */
+.mc-scroll { flex: 1; overflow-y: auto; padding: 16px 16px 32px; }
+.mc-wrap { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+.mc-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 260px; padding: 20px; border-radius: 22px; border: 2px dashed rgba(var(--vc-navy-rgb), 0.16); background: var(--vc-surface); transition: border-color 0.15s, background 0.15s; }
+.mc-drop.over { border-color: var(--vc-action); background: color-mix(in srgb, var(--vc-action) 7%, var(--vc-surface)); }
+.mc-drop.has-photo { padding: 0; border: 0; overflow: hidden; aspect-ratio: 4 / 3; min-height: 0; }
+.mc-drop img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mc-drop b { font-size: 17px; font-weight: 800; color: var(--vc-ink); }
+.mc-icon { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: var(--vc-surface-muted); color: var(--vc-ink); }
+.mc-picks { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.vita-root .mc-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--vc-surface-muted); color: var(--vc-ink); font-weight: 800; font-size: 14px; }
+.vita-root .mc-pick.main { background: var(--vc-action); color: #fff; }
+.vita-root .mc-change { position: absolute; right: 12px; bottom: 12px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: rgba(0, 20, 24, 0.72); color: #fff; font-weight: 800; font-size: 13.5px; }
+
+.mc-meals { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--vc-surface); overflow-x: auto; scrollbar-width: none; }
+.vita-root .mc-meals button { flex: 1 0 auto; min-height: 42px; padding: 0 12px; border-radius: 12px; background: transparent; color: rgba(var(--vc-navy-rgb), 0.65); font-weight: 800; font-size: 13.5px; white-space: nowrap; }
+.vita-root .mc-meals button[aria-checked="true"] { background: var(--vc-action); color: #fff; }
+
+.vita-root .mc-add-note { align-self: flex-start; padding: 4px 2px; background: none; color: var(--vc-teal-ink); font-weight: 800; font-size: 14px; }
+.mc-note { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--vc-line); background: var(--vc-surface); color: var(--vc-ink); font: inherit; resize: vertical; }
+.vita-root .mc-type { align-self: center; padding: 4px 6px; background: none; color: var(--vc-teal-ink); font-weight: 800; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.mc-notice { margin: 0; text-align: center; font-size: 12.5px; line-height: 1.45; color: rgba(var(--vc-navy-rgb), 0.55); }
+@media (max-width: 480px) { .vita-root .mc-meals button { padding: 0 9px; font-size: 13px; } }

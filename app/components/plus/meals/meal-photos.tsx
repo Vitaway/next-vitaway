@@ -19,14 +19,16 @@ import { PlateDrawing } from "./plate";
 import { useProgrammeConfig } from "@/lib/plus/client/programme-config";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { changeLine, getFood, mealPollMs, itemFromRecognised, recognizeMeal, toSubmission, type Recognition, type ReviewItem } from "@/lib/plus/meal-review";
-import { MealReviewItems, PrimaryButton } from "./meal-review";
+import { FoodArt, MealReviewItems, PrimaryButton } from "./meal-review";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { ActionButton, AppBar, CenterSpinner, EmbeddedScreen, EmptyState, Page, SectionTabs, useFeedback } from "../ui/vita";
 import { MealPlansScreen } from "../care/meal-plans";
 import { FoodReportsScreen } from "./food-report";
 import { ILLU_TINT, Illu } from "../ui/vita-icons";
+import { FoodPhoto } from "./food-photo";
+import "./compose.css";
 
-function AuthImage({ id, thumb, alt }: { id: number; thumb?: boolean; alt: string }) {
+function useMealImage(id: number, thumb?: boolean) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let url: string | null = null;
@@ -43,9 +45,20 @@ function AuthImage({ id, thumb, alt }: { id: number; thumb?: boolean; alt: strin
       if (url) URL.revokeObjectURL(url);
     };
   }, [id, thumb]);
+  return src;
+}
+
+function AuthImage({ id, thumb, alt }: { id: number; thumb?: boolean; alt: string }) {
+  const src = useMealImage(id, thumb);
   if (!src) return <div style={{ width: "100%", height: "100%", background: "var(--vc-surface-muted)" }} />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt={alt} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
+}
+
+/** The full photo of a sent meal, framed and zoomable. */
+function MealFullPhoto({ id, alt }: { id: number; alt: string }) {
+  const src = useMealImage(id);
+  return src ? <FoodPhoto src={src} alt={alt} /> : <div className="fp" />;
 }
 
 /** The meal's picture: its photo, or a plate drawn from its foods when it was typed in without one. */
@@ -199,7 +212,10 @@ export function MealPhotoComposeScreen({ retakeOf }: { retakeOf?: number }) {
   const t = useT();
   const { replace } = usePlusPaths();
   const { toast } = useFeedback();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const libraryRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   // "Log this meal" from today's plan opens here with the meal and its description filled in.
@@ -209,6 +225,11 @@ export function MealPhotoComposeScreen({ retakeOf }: { retakeOf?: number }) {
     const q = new URLSearchParams(window.location.search);
     const meal = q.get("meal");
     if (meal && (MEAL_TYPES as readonly string[]).includes(meal)) setMealType(meal);
+    else {
+      // The meal the member is most likely sending right now.
+      const hour = new Date().getHours();
+      setMealType(hour >= 4 && hour < 11 ? "breakfast" : hour >= 11 && hour < 16 ? "lunch" : hour >= 17 && hour < 23 ? "dinner" : "snack");
+    }
     const planned = q.get("note");
     if (planned) setNote(planned.slice(0, 300));
   }, []);
@@ -219,6 +240,15 @@ export function MealPhotoComposeScreen({ retakeOf }: { retakeOf?: number }) {
   const [recognition, setRecognition] = useState<Recognition | null>(null);
   const [looking, setLooking] = useState(false);
   const [items, setItems] = useState<ReviewItem[]>([]);
+
+  /** A new photo starts over: suggestions made for the old one no longer apply. */
+  const choose = (next: File | null) => {
+    // Some phones give gallery HEIC files no type at all; those are converted before upload.
+    if (next && next.type && !next.type.startsWith("image/")) return;
+    setFile(next);
+    setRecognition(null);
+    setItems([]);
+  };
 
   /** W23: after the photo, ask for suggestions (MiraFood when on), then let the member check them. */
   const typeInstead = () => {
@@ -285,106 +315,123 @@ export function MealPhotoComposeScreen({ retakeOf }: { retakeOf?: number }) {
 
   if (step === "review") {
     return (
-      <Page width="narrow">
+      <Page width="wide">
         <AppBar title={t("mr_title")} onBack={() => setStep("photo")} />
-        <div style={{ flex: 1, overflowY: "auto", padding: "12px 16px 24px" }}>
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            {preview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" style={{ width: 72, height: 72, borderRadius: 12, objectFit: "cover", flex: "none" }} />
-            ) : (
-              <span style={{ width: 72, height: 72, flex: "none", borderRadius: 12, background: "var(--vc-surface-muted)", display: "grid", placeItems: "center" }}>
-                <PlateDrawing size={60} foods={items.map((i) => ({ grams: i.grams ?? null, group_code: i.group_code ?? null }))} />
-              </span>
-            )}
-            <div style={{ fontSize: 13, lineHeight: 1.4, color: "var(--vc-body)" }}>
-              <b style={{ color: "var(--vc-teal-ink)" }}>{t(`meal_type_${mealType}`)}</b>
-              <br />
-              {t("mr_estimate_note")}
+        <div className="mrv">
+          <div className="mrv-grid">
+            <div className="mrv-media">
+              <span className="mrv-tag">{t(`meal_type_${mealType}`)}</span>
+              {preview ? (
+                <FoodPhoto src={preview} alt={t(`meal_type_${mealType}`)} />
+              ) : (
+                <div className="plate">
+                  <PlateDrawing size={220} foods={items.map((i) => ({ grams: i.grams ?? null, group_code: i.group_code ?? null }))} />
+                </div>
+              )}
+              {looking ? <span className="mrv-scan" aria-hidden /> : null}
+            </div>
+            <div className="mrv-info">
+              <p className="mrv-lead">{t("mr_estimate_note")}</p>
+              {looking ? (
+                <div className="mrv-card">
+                  <CenterSpinner label={t("mr_looking")} />
+                </div>
+              ) : null}
+              {!looking && recognition && !recognition.available ? (
+                <div data-testid="recognition-off" className="mrv-card mrv-lead">
+                  {recognition.reason === "off" ? t("mr_recognition_off") : t("mr_recognition_failed")}
+                </div>
+              ) : null}
+              {!looking ? <MealReviewItems items={items} setItems={setItems} thresholdPercent={config.meal_review?.confidence_percent ?? 60} /> : null}
+              <textarea className="mrv-note" aria-label={t("meal_photos_note_optional")} placeholder={t("meal_photos_note_optional")} value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2} />
             </div>
           </div>
-          {looking ? <CenterSpinner label={t("mr_looking")} /> : null}
-          {!looking && recognition && !recognition.available ? (
-            <div data-testid="recognition-off" style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "var(--vc-surface-muted)", fontSize: 13, color: "var(--vc-body)" }}>
-              {recognition.reason === "off" ? t("mr_recognition_off") : t("mr_recognition_failed")}
-            </div>
-          ) : null}
-          {!looking ? <MealReviewItems items={items} setItems={setItems} thresholdPercent={config.meal_review?.confidence_percent ?? 60} /> : null}
-          <label style={{ display: "block", marginTop: 16, fontSize: 13, fontWeight: 600, color: "var(--vc-muted)" }}>
-            {t("meal_photos_note_optional")}
-            <textarea
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={1000}
-              rows={2}
-              style={{ display: "block", width: "100%", marginTop: 8, padding: 12, borderRadius: 12, border: "1px solid var(--vc-line)", background: "var(--vc-surface)", color: "var(--vc-ink)", font: "inherit" }}
-            />
-          </label>
         </div>
         <div data-testid="submit-bar" style={{ position: "sticky", bottom: 0, zIndex: 5, padding: "10px 16px calc(12px + env(safe-area-inset-bottom))", background: "var(--vc-canvas)", borderTop: "1px solid var(--vc-line)" }} className="vita-bottom-bar">
-          <PrimaryButton testId="meal-submit" label={t("mr_submit")} disabled={saving || looking} onClick={() => void send()} />
+          <div className="mrv-send">
+            <PrimaryButton testId="meal-submit" label={t("mr_submit")} disabled={saving || looking} onClick={() => void send()} />
+          </div>
         </div>
       </Page>
     );
   }
 
+  const picked = (event: React.ChangeEvent<HTMLInputElement>) => {
+    choose(event.target.files?.[0] ?? null);
+    event.target.value = ""; // so choosing the same file again still counts
+  };
+
   return (
     <Page width="narrow">
       <AppBar title={retakeOf ? t("meal_photos_retake") : t("meal_photos_add")} />
-      <div style={{ flex: 1, overflowY: "auto", padding: "16px 20px 24px" }}>
-        <p style={{ margin: "0 0 16px", fontSize: 13, lineHeight: 1.4, color: "var(--vc-body)" }}>{t("meal_photos_compose_notice")}</p>
-        <input ref={inputRef} type="file" accept="image/*" capture="environment" hidden onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          style={{ width: "100%", height: "clamp(180px, 32vh, 280px)", borderRadius: 16, border: preview ? "1px solid var(--vc-line)" : "2px dashed rgba(var(--vc-navy-rgb), 0.18)", background: preview ? "var(--vc-surface)" : "color-mix(in srgb, var(--vc-tile-mint) 45%, var(--vc-surface))", overflow: "hidden", padding: 0 }}
-        >
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-          ) : (
-            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--vc-muted)", fontWeight: 600 }}>
-              <Camera size={36} color="currentColor" />
-              <span style={{ marginTop: 8 }}>{t("meal_photos_choose")}</span>
-            </span>
-          )}
-        </button>
-        {!retakeOf ? (
-          <button type="button" data-testid="type-instead" onClick={typeInstead} style={{ display: "block", margin: "12px auto 0", border: "none", background: "transparent", color: "var(--vc-teal-ink)", fontWeight: 800, fontSize: 14, textDecoration: "underline", padding: 6 }}>
-            {t("mr_type_instead")}
-          </button>
-        ) : null}
-        <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-          <ActionButton small label={t("meal_photos_library")} onClick={() => inputRef.current?.click()} icon={<Gallery size={14} color="currentColor" />} />
-        </div>
-        <div style={{ marginTop: 20, fontSize: 13, fontWeight: 700, color: "var(--vc-muted)" }}>{t("meal_photos_type")}</div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-          {MEAL_TYPES.map((type) => {
-            const on = mealType === type;
-            return (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setMealType(type)}
-                style={{ padding: "8px 12px", borderRadius: 999, border: `1px solid ${on ? "var(--vc-teal)" : "var(--vc-line)"}`, background: on ? "var(--vc-tile-mint)" : "var(--vc-surface)", color: "var(--vc-teal-ink)", fontWeight: 700, fontSize: 13 }}
-              >
+      <div className="mc-scroll">
+        <div className="mc-wrap">
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={picked} />
+          <input ref={libraryRef} type="file" accept="image/*,.heic,.heif" hidden data-testid="meal-library-input" onChange={picked} />
+
+          <div
+            className={`mc-drop${preview ? " has-photo" : ""}${dragging ? " over" : ""}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              choose(e.dataTransfer.files?.[0] ?? null);
+            }}
+          >
+            {preview ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={preview} alt="" />
+                <button type="button" className="mc-change" onClick={() => libraryRef.current?.click()}>
+                  {t("change_photo")}
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="mc-icon" aria-hidden>
+                  <Camera size={30} color="currentColor" />
+                </span>
+                <b>{t("meal_photos_choose")}</b>
+                <span className="mc-picks">
+                  <button type="button" className="mc-pick main" data-testid="meal-camera" onClick={() => cameraRef.current?.click()}>
+                    <Camera size={17} color="currentColor" /> {t("meal_photos_camera")}
+                  </button>
+                  <button type="button" className="mc-pick" data-testid="meal-library" onClick={() => libraryRef.current?.click()}>
+                    <Gallery size={17} color="currentColor" /> {t("meal_photos_library")}
+                  </button>
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="mc-meals" role="radiogroup" aria-label={t("meal_photos_type")}>
+            {MEAL_TYPES.map((type) => (
+              <button key={type} type="button" role="radio" aria-checked={mealType === type} onClick={() => setMealType(type)}>
                 {t(`meal_type_${type}`)}
               </button>
-            );
-          })}
-        </div>
-        <label style={{ display: "block", marginTop: 16, fontSize: 13, fontWeight: 600, color: "var(--vc-muted)" }}>
-          {t("meal_photos_note_optional")}
-          <textarea
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            maxLength={1000}
-            rows={3}
-            style={{ display: "block", width: "100%", marginTop: 8, padding: 12, borderRadius: 12, border: "1px solid var(--vc-line)", background: "var(--vc-surface)", color: "var(--vc-ink)", font: "inherit" }}
-          />
-        </label>
-        <div style={{ marginTop: 20 }}>
-          <ActionButton full label={t("mr_next")} onClick={() => void toReview()} />
+            ))}
+          </div>
+
+          {noteOpen || note ? (
+            <textarea className="mc-note" aria-label={t("meal_photos_note_optional")} placeholder={t("meal_photos_note_optional")} value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2} autoFocus={noteOpen} />
+          ) : (
+            <button type="button" className="mc-add-note" onClick={() => setNoteOpen(true)}>
+              + {t("meal_photos_note_optional")}
+            </button>
+          )}
+
+          <ActionButton full label={t("mr_next")} disabled={!file} onClick={() => void toReview()} />
+
+          {!retakeOf ? (
+            <button type="button" className="mc-type" data-testid="type-instead" onClick={typeInstead}>
+              {t("mr_type_instead")}
+            </button>
+          ) : null}
+          <p className="mc-notice">{t("meal_photos_compose_notice")}</p>
         </div>
       </div>
     </Page>
@@ -436,51 +483,85 @@ export function MealPhotoDetailScreen({ id }: { id: number }) {
   return (
     <div className="vita-page" style={{ background: "var(--vc-canvas)" }}>
       <AppBar title={t("meal_photos_title")} />
-      <div className="vita-media-split" style={{ flex: 1, overflowY: "auto", padding: "16px 20px 32px" }}>
-        <div className="media" style={{ aspectRatio: "4 / 3", borderRadius: 14, overflow: "hidden" }}>
-          <MealThumb meal={photo} size={240} />
-        </div>
-        <div className="info">
-        <h1 style={{ margin: "16px 0 0", fontSize: 22, fontWeight: 800, color: "var(--vc-teal-ink)" }}>{t(`meal_type_${photo.meal_type}`)}</h1>
-        <div style={{ marginTop: 6, fontSize: 14, fontWeight: 700, color: "var(--vc-body)" }}>{photo.status_label}</div>
-        {photo.note ? (
-          <>
-            <div style={{ marginTop: 16, fontSize: 13, fontWeight: 700, color: "var(--vc-muted)" }}>{t("meal_photos_your_note")}</div>
-            <p style={{ margin: "4px 0 0", fontSize: 15, lineHeight: 1.4, color: "var(--vc-body)" }}>{photo.note}</p>
-          </>
-        ) : null}
-        {photo.foods.length ? (
-          <div data-testid="meal-foods" style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "var(--vc-surface)", border: `1.4px ${photo.status === "reviewed" ? "solid" : "dashed"} var(--vc-line)` }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <div style={{ flex: 1, fontSize: 13, fontWeight: 800, color: "var(--vc-teal-ink)" }}>{t("mr_foods_title")}</div>
-              {photo.totals?.kcal != null ? <div style={{ fontSize: 15, fontWeight: 800, color: "var(--vc-teal-ink)" }}>~{photo.totals.kcal} kcal</div> : null}
-            </div>
-            {photo.foods.map((food, i) => (
-              <div key={i} style={{ display: "flex", gap: 8, marginTop: 8, fontSize: 14, color: "var(--vc-body)" }}>
-                <span style={{ flex: 1 }}>
-                  <b style={{ color: "var(--vc-ink)" }}>{language === "rw" && food.name_rw ? food.name_rw : food.name}</b>
-                  {food.portion || food.grams != null ? ` · ${[food.portion, food.grams != null ? `${food.grams} g` : null].filter(Boolean).join(" · ")}` : ""}
-                </span>
-                {food.coach_changed ? <span style={{ fontSize: 13, fontWeight: 700, color: "var(--vc-chip-orange-ink)" }}>{t("mr_coach_changed")}</span> : null}
-                {!food.verified ? <span style={{ fontSize: 13, fontWeight: 700, color: "var(--vc-muted)" }}>{t("mr_unverified")}</span> : null}
+      <div className="mrv">
+        <div className="mrv-grid">
+          <div className="mrv-media">
+            {photo.has_image ? (
+              <MealFullPhoto id={photo.id} alt={t(`meal_type_${photo.meal_type}`)} />
+            ) : (
+              <div className="plate">
+                <PlateDrawing foods={photo.foods} size={240} />
               </div>
-            ))}
-            <div style={{ marginTop: 8, fontSize: 13, color: "var(--vc-muted)" }}>{photo.status === "reviewed" ? `${t("mr_estimate_badge")} · ${t("mr_checked_foods")}` : t("mr_estimate_waiting")}</div>
-            {photo.changes.length ? (
-              <div data-testid="meal-changes" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed var(--vc-line)" }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-chip-orange-ink)" }}>{t("mr_changes_title")}</div>
-                {photo.changes.map((change, i) => {
-                  const line = changeLine(change);
-                  return (
-                    <div key={i} style={{ marginTop: 4, fontSize: 13, color: "var(--vc-body)" }}>
-                      • {t(line.key, line.vars)}
-                    </div>
-                  );
-                })}
+            )}
+          </div>
+          <div className="mrv-info">
+            <div className="mrv-card">
+              <div className="mrv-head">
+                <h1>{t(`meal_type_${photo.meal_type}`)}</h1>
+                <span className={`vita-mc-chip tone-${statusTone(photo.status)}`} style={{ marginTop: 0 }}>{photo.status_label}</span>
+              </div>
+              {photo.totals?.kcal != null ? (
+                <>
+                  <div className="mrv-kcal">
+                    <b>~{photo.totals.kcal}</b>
+                    <span>kcal</span>
+                  </div>
+                  <div className="mrv-macros">
+                    {(
+                      [
+                        ["mr_protein", photo.totals.protein_g],
+                        ["mr_carbs", photo.totals.carbs_g],
+                        ["mr_fat", photo.totals.fat_g],
+                      ] as const
+                    ).map(([key, v]) => (
+                      <span key={key}>
+                        <b>{v != null ? `${v} g` : "—"}</b>
+                        <small>{t(key)}</small>
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              {photo.note ? (
+                <>
+                  <div className="mrv-sub" style={{ marginTop: 14 }}>{t("meal_photos_your_note")}</div>
+                  <p className="mrv-lead" style={{ marginTop: 4 }}>{photo.note}</p>
+                </>
+              ) : null}
+            </div>
+            {photo.foods.length ? (
+              <div data-testid="meal-foods" className="mrv-card">
+                <div className="mrv-sub">{t("mr_foods_title")}</div>
+                <ul className="mrv-foods">
+                  {photo.foods.map((food, i) => (
+                    <li key={i}>
+                      <FoodArt group={food.group_code} size={40} />
+                      <span className="tx">
+                        <b>{language === "rw" && food.name_rw ? food.name_rw : food.name}</b>
+                        <small>
+                          {[food.portion && food.portion !== `${food.grams} g` ? food.portion : null, food.grams != null ? `${food.grams} g` : null, food.coach_changed ? t("mr_coach_changed") : null, !food.verified ? t("mr_unverified") : null].filter(Boolean).join(" · ")}
+                        </small>
+                      </span>
+                      {food.kcal != null ? <span className="kc">~{food.kcal} kcal</span> : null}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mrv-lead" style={{ marginTop: 6 }}>{photo.status === "reviewed" ? `${t("mr_estimate_badge")} · ${t("mr_checked_foods")}` : t("mr_estimate_waiting")}</div>
+                {photo.changes.length ? (
+                  <div data-testid="meal-changes" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed var(--vc-line)" }}>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-chip-orange-ink)" }}>{t("mr_changes_title")}</div>
+                    {photo.changes.map((change, i) => {
+                      const line = changeLine(change);
+                      return (
+                        <div key={i} style={{ marginTop: 4, fontSize: 13, color: "var(--vc-body)" }}>
+                          • {t(line.key, line.vars)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
             ) : null}
-          </div>
-        ) : null}
         {photo.review ? (
           <div style={{ marginTop: 20, padding: 14, borderRadius: 12, background: photo.status === "needs_retake" ? "var(--vc-tile-peach)" : "var(--vc-tile-mint)" }}>
             <div style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-teal-ink)" }}>{t("meal_photos_feedback_title")}</div>
@@ -499,6 +580,7 @@ export function MealPhotoDetailScreen({ id }: { id: number }) {
             <ActionButton full label={t("meal_photos_retake")} onClick={() => push(`/meal-photos/new?retake_of=${photo.id}`)} icon={<Camera size={16} color="currentColor" />} />
           </div>
         ) : null}
+          </div>
         </div>
       </div>
     </div>

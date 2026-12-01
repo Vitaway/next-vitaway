@@ -109,7 +109,7 @@ export function PhotoReadScreen({ initialType }: { initialType: string | null })
             ))}
           </div>
           <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--vc-muted)" }}>{t("pr_tip")}</p>
-          <input ref={input} data-testid="pr-file" type="file" accept="image/*" capture="environment" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+          <input ref={input} data-testid="pr-file" type="file" accept="image/*,.heic,.heif" hidden onChange={(e) => void pick(e.target.files?.[0])} />
           <div style={{ marginTop: 12 }}>
             <ActionButton full tone={read ? "white" : undefined} label={read ? t("pr_retake") : t("pr_take")} icon={<Camera size={16} color="currentColor" />} onClick={() => { setRead(null); input.current?.click(); }} />
           </div>
