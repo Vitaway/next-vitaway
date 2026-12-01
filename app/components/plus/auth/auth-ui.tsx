@@ -355,6 +355,8 @@ export function Gap({ h }: { h: number }) {
 /** friendlyAuthError from _auth_widgets.dart. */
 export function friendlyAuthError(t: ReturnType<typeof useT>, raw: string, fallbackKey = "signup_failed"): string {
   const lower = raw.toLowerCase();
+  // Limits already say how long to wait or whom to call.
+  if (raw.includes("+250 795 767 405") || lower.includes("wait one minute")) return raw;
   if (lower.includes("already exists") || lower.includes("already registered") || lower.includes("already taken")) {
     return t("email_already_exists");
   }

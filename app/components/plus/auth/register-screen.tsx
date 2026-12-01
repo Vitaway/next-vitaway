@@ -38,6 +38,7 @@ export default function RegisterScreen() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [hidePassword, setHidePassword] = useState(true);
+  const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [existingNext, setExistingNext] = useState<string | null>(null);
@@ -88,7 +89,7 @@ export default function RegisterScreen() {
     setBusy(true);
     clearConflict();
     try {
-      const result = await signup(id(), password);
+      const result = await signup(id(), password, trap);
       completeSignIn(result.session);
       if (result.codeSent) toast(t(result.onPhone ? "phone_code_sent" : "email_code_sent"));
       else toast(t(result.onPhone ? "phone_code_failed" : "email_code_failed"), { error: true });
@@ -210,6 +211,10 @@ export default function RegisterScreen() {
           error={passwordError}
           suffix={<EyeToggle visible={!hidePassword} onToggle={() => setHidePassword((value) => !value)} />}
         />
+        {/* Left empty by people: out of view, out of the tab order and hidden from screen readers. */}
+        <div aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1, overflow: "hidden" }}>
+          <input name="vw_extra_note" tabIndex={-1} autoComplete="off" value={trap} onChange={(event) => setTrap(event.target.value)} />
+        </div>
         <Gap h={36} />
         <ActionButton full type="submit" label={t("sign_up")} loading={busy} disabled={!valid} icon={<MdArrowForward size={16} />} />
         <Gap h={16} />

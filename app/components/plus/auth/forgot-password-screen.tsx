@@ -115,7 +115,7 @@ export default function ForgotPasswordScreen() {
     setCodeError(null);
     setBusy(true);
     try {
-      await validateResetCode(code.trim());
+      await validateResetCode(code.trim(), token);
       setPassword("");
       setConfirm("");
       setStep("reset");

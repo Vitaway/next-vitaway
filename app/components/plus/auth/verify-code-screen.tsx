@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MdCheck } from "@/lib/plus/icons";
 import { usePlusAuth } from "@/lib/plus/auth-context";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
@@ -12,6 +12,9 @@ import PlusLoading from "../plus-loading";
 import { ActionButton, useFeedback } from "../ui/vita";
 import { AuthHeader, AuthScreen, AuthTextButton, CodeField, Gap } from "./auth-ui";
 
+/** The API sends one code a minute. */
+const RESEND_SECONDS = 59;
+
 /** Pages/account/account_verification_code_input.dart VerifyAccountCodeInput (/verify-code). */
 export default function VerifyCodeScreen() {
   const t = useT();
@@ -22,6 +25,13 @@ export default function VerifyCodeScreen() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
+  const [wait, setWait] = useState(RESEND_SECONDS);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
   if (!allowed || !session) return <PlusLoading label="Opening Vitaway Plus…" />;
 
@@ -68,6 +78,7 @@ export default function VerifyCodeScreen() {
         goHome();
         return;
       }
+      setWait(RESEND_SECONDS);
       toast("A new verification code has been sent");
     } catch (err) {
       toast(err instanceof Error && err.message ? err.message : "Unable to resend verification code", { error: true });
@@ -93,7 +104,11 @@ export default function VerifyCodeScreen() {
         <Gap h={24} />
         <ActionButton full type="submit" label={t("confirm")} loading={busy} icon={<MdCheck size={16} />} />
         <Gap h={8} />
-        <AuthTextButton label={t("resend_code")} busy={resending} disabled={resending || busy} onClick={() => void resend()} />
+        <AuthTextButton
+          label={wait > 0 ? `${t("resend_code")} (0:${String(wait).padStart(2, "0")})` : t("resend_code")}
+          busy={resending}
+          disabled={resending || busy || wait > 0}
+          onClick={() => void resend()} />
         <AuthTextButton label={t("back_to_sign_in")} onClick={() => void goToSignIn()} />
       </form>
     </AuthScreen>

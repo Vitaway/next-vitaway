@@ -200,8 +200,10 @@ export async function linkMirafood(id: Identifier, password: string): Promise<Pl
 export async function signup(
   id: Identifier,
   password: string,
+  /** The hidden form field. People leave it empty; scripts that fill every field do not. */
+  trap = "",
 ): Promise<{ session: PlusSession; codeSent: boolean; onPhone: boolean }> {
-  const data = await call<Json>("/signup/", { ...id, password });
+  const data = await call<Json>("/signup/", { ...id, password, ...(trap ? { vw_extra_note: trap } : {}) });
   const channel = str(data.verification_channel);
   return {
     session: sessionFromMobilePayload(data),
@@ -220,8 +222,8 @@ export async function requestPasswordReset(id: Identifier): Promise<string> {
   return str(data.token);
 }
 
-export async function validateResetCode(code: string): Promise<void> {
-  await call("/validate-code/", { validation_code: code }, { form: true });
+export async function validateResetCode(code: string, token: string): Promise<void> {
+  await call("/validate-code/", { validation_code: code, token }, { form: true });
 }
 
 export async function confirmPasswordReset(token: string, password: string, confirm: string): Promise<void> {
