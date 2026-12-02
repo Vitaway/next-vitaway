@@ -23,3 +23,10 @@ export function cleanDraft(saved: HabitValues, draft: HabitDraft): HabitDraft {
   for (const key of HABIT_KEYS) if (changed.has(key)) out[key] = draft[key];
   return out;
 }
+
+/** Whether the habits card on screen has changes that are not saved yet (the card sets it, My Health reads it). */
+let unsaved = false;
+export const setHabitsUnsaved = (value: boolean) => {
+  unsaved = value;
+};
+export const habitsUnsaved = () => unsaved;

@@ -6,7 +6,7 @@ import { mobileRequest } from "@/lib/plus/client/api";
 import { invalidate } from "@/lib/plus/client/use-resource";
 import { clinicYmd } from "@/lib/plus/clinicTime";
 import { useInsight } from "@/lib/plus/client/insights";
-import { changedHabits, cleanDraft, type HabitDraft, type HabitKey, type HabitValues } from "@/lib/plus/habit-draft";
+import { changedHabits, cleanDraft, setHabitsUnsaved, type HabitDraft, type HabitKey, type HabitValues } from "@/lib/plus/habit-draft";
 import { AppBar, Skeleton, cx, useFeedback } from "../ui/vita";
 
 
@@ -77,6 +77,12 @@ export function HabitsCard({ compact = false }: { compact?: boolean }) {
   const savedValues: HabitValues = { water_glasses: day.water_glasses, steps: day.steps, sleep_hours: day.sleep_hours, mood: day.mood };
   const changed = changedHabits(savedValues, draft);
   const dirty = changed.length > 0;
+
+  // My Health asks before leaving this card with unsaved changes, so it needs to know.
+  useEffect(() => {
+    setHabitsUnsaved(dirty);
+    return () => setHabitsUnsaved(false);
+  }, [dirty]);
 
   // Closing or reloading the page with unsaved changes asks first.
   useEffect(() => {

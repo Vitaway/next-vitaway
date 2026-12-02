@@ -8,6 +8,7 @@ import { mobileRequest } from "@/lib/plus/client/api";
 import { invalidate } from "@/lib/plus/client/use-resource";
 import { bandFor, useAlertRanges } from "@/lib/plus/client/alert-ranges";
 import { useMe, useMetrics } from "@/lib/plus/client/data";
+import { habitsUnsaved } from "@/lib/plus/habit-draft";
 import { ConditionsRow } from "../screens/care-focus";
 import { latestByType, parseStamp, type HealthMetric } from "@/lib/plus/health";
 import { currentWeek, hasMetricReading } from "@/lib/plus/metric-series";
@@ -147,6 +148,8 @@ function Screen() {
   }, [open, openParam, waiting]);
 
   const choose = (next: Tab) => {
+    // Habit changes that were not saved are lost when the tab changes: ask first.
+    if (next !== tab && habitsUnsaved() && !window.confirm(t("hb_leave_confirm"))) return;
     setTab(next);
     setOpen(null);
     replace(next === "readings" ? "/metrics" : `/metrics?tab=${next}`);
