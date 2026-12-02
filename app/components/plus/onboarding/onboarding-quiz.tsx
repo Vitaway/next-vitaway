@@ -10,6 +10,7 @@ import { useT } from "@/lib/plus/i18n";
 import { mobileRequest, MobileApiError } from "@/lib/plus/client/api";
 import { saveReading } from "@/lib/plus/client/readings";
 import { invalidate } from "@/lib/plus/client/use-resource";
+import { missingConditionReminders, parseConditions } from "@/lib/plus/conditions";
 import { PLAN_DEFAULT_TIME, PLAN_GOAL_MINUTES, PLAN_STREAK_DAYS, planProfileFields, planReminder, savePlanLocally, type PlanChoices } from "@/lib/plus/onboarding-plan";
 import { useReminders } from "@/lib/plus/reminders";
 import { requestNotificationPermission } from "@/lib/plus/web-notifications";
@@ -238,6 +239,8 @@ export default function OnboardingQuiz() {
     savePlanLocally(plan);
     // The daily reminder the plan promises, at the chosen time (BL-151 / BL-032).
     saveReminder(planReminder(t("plan_reminder_name"), plan));
+    // Conditions they ticked get matching daily reminders (blood sugar, blood pressure). They can edit or delete them.
+    missingConditionReminders(parseConditions(picked.chronic), { glucose: t("focus_reminder_glucose"), bp: t("focus_reminder_bp") }, []).forEach(saveReminder);
     await requestNotificationPermission().catch(() => false);
     toast(t("thank_you"));
     completeSignIn({ ...session, hasCompletedProfile: true });

@@ -2105,6 +2105,26 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vh-sos-ic { width: 38px; height: 38px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; background: #c62828; color: #fff; box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.14); }
 .vh-subwrap { margin-top: 10px; }
 .vita-root .vh-subwrap > button { border-radius: 16px !important; }
+/* Care focus: the conditions the member ticked at sign-up */
+.vita-root .vcf { background: var(--vc-tile-mint); border-radius: 18px; padding: 16px; color: var(--vc-ink); }
+.vcf-title { margin: 0; font-size: 17px; font-weight: 800; }
+.vcf-sub { margin: 2px 0 10px; font-size: 13px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.6); }
+.vcf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.vcf-chips li { background: var(--vc-surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
+.vcf-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.vcf-act { background: var(--vc-navy); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 800; min-height: 44px; }
+.vcf-remind { margin-top: 10px; width: 100%; text-align: left; background: var(--vc-surface); border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 800; min-height: 44px; }
+.vcf-ok { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.7); }
+.vcf-det { margin-top: 14px; }
+.vcf-det summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 800; }
+.vcf-tips { margin: 0; padding-left: 18px; list-style: disc; font-size: 14px; line-height: 1.45; font-weight: 600; }
+.vcf-tips li + li { margin-top: 6px; }
+.vcf-note { margin: 10px 0 0; font-size: 12.5px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.65); }
+.vcf-link { margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; color: var(--vc-navy); min-height: 44px; }
+.vcf-review { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--vc-surface); }
+.vcf-review p { margin: 4px 0 10px; font-size: 14px; line-height: 1.4; font-weight: 600; }
+.vcf-review .vcf-urgent { margin: 12px 0 0; font-size: 13px; color: #8c1d18; }
+.vita-root[data-theme="dark"] .vcf-review .vcf-urgent { color: #ffd9d3; }
 .vita-root .vh-visit { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--vc-tile-peach); border-radius: 18px; padding: 14px; }
 .vita-root[data-theme="dark"] .vh-sos { background: #3a1d19; border-color: rgba(240, 138, 124, 0.2); }
 .vita-root[data-theme="dark"] .vh-sos .vh-plan-title { color: #ffd9d3; }
