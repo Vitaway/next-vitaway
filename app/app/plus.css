@@ -2903,3 +2903,17 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .coach-system { margin: 0 0 10px; text-align: center; font-size: 12px; color: rgba(var(--vc-navy-rgb), 0.55); }
 .coach-composer { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 10px); background: var(--vc-surface); border-top: 1px solid var(--vc-line); }
 .coach-composer textarea { flex: 1; min-width: 0; resize: none; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--vc-line); background: transparent; color: inherit; font: inherit; font-size: 16px; }
+
+/* Time picker sheet */
+.vtp { display: flex; flex-direction: column; gap: 12px; color: inherit; }
+.vtp-now { text-align: center; font-size: 40px; font-weight: 800; letter-spacing: 1px; line-height: 1.1; }
+.vtp-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vtp-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 700; background: rgba(127, 127, 127, 0.16); color: inherit; }
+.vtp-chip[aria-pressed="true"] { background: #e8663a; color: #fff; }
+.vtp-cols { display: flex; align-items: flex-start; justify-content: center; gap: 8px; }
+.vtp-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 40%; max-width: 150px; }
+.vtp-label { font-size: 12px; font-weight: 700; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.6px; }
+.vtp-list { position: relative; width: 100%; height: 176px; overflow-y: auto; border-radius: 14px; background: rgba(127, 127, 127, 0.12); padding: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.vtp-item { display: block; width: 100%; min-height: 44px; border-radius: 10px; font-size: 20px; font-weight: 700; color: inherit; text-align: center; }
+.vtp-item[aria-pressed="true"] { background: #e8663a; color: #fff; }
+.vtp-colon { align-self: center; margin-top: 22px; font-size: 28px; font-weight: 800; }

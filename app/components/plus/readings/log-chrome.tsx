@@ -224,7 +224,43 @@ export function BlinkCursor({ height = 44 }: { height?: number }) {
   return <span className="vita-cursor" style={{ height, width: 3, marginLeft: 4 }} aria-hidden />;
 }
 
-/** Time picker sheet (showVitaTimePicker). */
+/** Time picker sheet (showVitaTimePicker): hour and minute lists with a few quick times. 24-hour clock. */
+const PICK_HOURS = Array.from({ length: 24 }, (_, i) => i);
+const QUICK_TIMES: Array<{ hour: number; minute: number }> = [
+  { hour: 7, minute: 0 },
+  { hour: 12, minute: 0 },
+  { hour: 18, minute: 0 },
+  { hour: 21, minute: 0 },
+];
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** Every 5 minutes, plus the current minute when it is not one of them (a saved 14:37 stays pickable). */
+function minuteChoices(current: number): number[] {
+  const steps = Array.from({ length: 12 }, (_, i) => i * 5);
+  return steps.includes(current) ? steps : [...steps, current].sort((x, y) => x - y);
+}
+
+function PickColumn({ label, values, selected, onPick }: { label: string; values: number[]; selected: number; onPick: (n: number) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    const on = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el && on) el.scrollTop = on.offsetTop - el.clientHeight / 2 + on.clientHeight / 2;
+  }, [selected]);
+  return (
+    <div className="vtp-col">
+      <span className="vtp-label">{label}</span>
+      <div className="vtp-list" ref={box} role="group" aria-label={label}>
+        {values.map((n) => (
+          <button key={n} type="button" className="vita-tap vtp-item" aria-pressed={n === selected} onClick={() => onPick(n)}>
+            {two(n)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function TimePickerModal({
   open,
   value,
@@ -236,9 +272,13 @@ export function TimePickerModal({
   onClose: () => void;
   onPick: (value: { hour: number; minute: number }) => void;
 }) {
-  const [text, setText] = useState("");
+  const [hour, setHour] = useState(value.hour);
+  const [minute, setMinute] = useState(value.minute);
   useEffect(() => {
-    if (open) setText(`${String(value.hour).padStart(2, "0")}:${String(value.minute).padStart(2, "0")}`);
+    if (open) {
+      setHour(value.hour);
+      setMinute(value.minute);
+    }
   }, [open, value.hour, value.minute]);
   return (
     <Modal
@@ -254,15 +294,41 @@ export function TimePickerModal({
             tone="teal"
             label="OK"
             onClick={() => {
-              const [h, m] = text.split(":").map((n) => Number.parseInt(n, 10));
-              if (Number.isFinite(h) && Number.isFinite(m)) onPick({ hour: h, minute: m });
+              onPick({ hour, minute });
               onClose();
             }}
           />
         </>
       }
     >
-      <input type="time" className="vita-input" value={text} onChange={(e) => setText(e.target.value)} style={{ fontSize: 22, fontWeight: 800, textAlign: "center" }} />
+      <div className="vtp" data-testid="time-picker">
+        <div className="vtp-now" aria-live="polite">
+          {two(hour)}:{two(minute)}
+        </div>
+        <div className="vtp-quick">
+          {QUICK_TIMES.map((q) => (
+            <button
+              key={`${q.hour}:${q.minute}`}
+              type="button"
+              className="vita-tap vtp-chip"
+              aria-pressed={q.hour === hour && q.minute === minute}
+              onClick={() => {
+                setHour(q.hour);
+                setMinute(q.minute);
+              }}
+            >
+              {two(q.hour)}:{two(q.minute)}
+            </button>
+          ))}
+        </div>
+        <div className="vtp-cols">
+          <PickColumn label="Hour" values={PICK_HOURS} selected={hour} onPick={setHour} />
+          <span className="vtp-colon" aria-hidden>
+            :
+          </span>
+          <PickColumn label="Minute" values={minuteChoices(minute)} selected={minute} onPick={setMinute} />
+        </div>
+      </div>
     </Modal>
   );
 }
