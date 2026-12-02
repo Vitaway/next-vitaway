@@ -142,6 +142,9 @@ function PriceCard({ pack, best, label, busy, disabled, onChoose }: { pack: Memb
     const off = !raw || raw === "\u2014" || raw === "-" || raw.toLowerCase() === "no";
     return { key: k, label: t(`incl_${k}`), detail: off || raw.toLowerCase() === "yes" ? "" : raw, off };
   });
+  // Lines typed in the console for this package, shown as written.
+  const extra = String((pack.inclusions as Record<string, unknown> | undefined)?.extra ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
+  const items = [...inclusions, ...extra.map((label, i) => ({ key: `extra-${i}`, label, detail: "", off: false }))];
   return (
     <div className={cx("vita-price-card", best && "best")} data-testid={`package-${pack.code}`}>
       {best ? <span className="vita-price-badge">{t("plans_best_value")}</span> : null}
@@ -155,9 +158,9 @@ function PriceCard({ pack, best, label, busy, disabled, onChoose }: { pack: Memb
       <button type="button" className="vita-tap pick" data-testid={`choose-${pack.code}`} disabled={disabled || busy} onClick={onChoose}>
         {busy ? "…" : label}
       </button>
-      {inclusions.length ? (
+      {items.length ? (
         <ul className="feat" aria-label={t("programme_whats_included")}>
-          {inclusions.map((item) => (
+          {items.map((item) => (
             <li key={item.key} className={item.off ? "off" : undefined}>
               <span className="tk" aria-hidden>{item.off ? "–" : <TickCircle size={18} color="currentColor" variant="Bold" />}</span>
               <span>
