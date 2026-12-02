@@ -1896,5 +1896,12 @@
  "cond_heart_h3": "Kora imyitozo ku rugero itsinda rikwitaho rikugira inama, kandi ntunywe itabi.",
  "cond_heart_urgent": "Ufite ububabare cyangwa uburemere mu gituza, guhumeka bikugoye, guta ubwenge, cyangwa umutima utera cyane cyangwa utaringaniye.",
  "focus_open": "Fungura uko tuzakwitaho",
- "focus_close": "Funga"
+ "focus_close": "Funga",
+ "hb_unsaved": "Impinduka zitabitswe",
+ "hb_all_saved": "Byose byabitswe ✓",
+ "hb_changed": "Byahindutse",
+ "hb_was": "byari {value}",
+ "hb_save": "Bika impinduka",
+ "hb_saving": "Birabikwa…",
+ "hb_discard": "Reka"
 }

@@ -1893,5 +1893,12 @@
  "cond_heart_h3": "Stay active at the level your care team recommends, and do not smoke.",
  "cond_heart_urgent": "You have chest pain or pressure, trouble breathing, fainting, or a racing or very uneven heartbeat.",
  "focus_open": "Open your care focus",
- "focus_close": "Close"
+ "focus_close": "Close",
+ "hb_unsaved": "Unsaved changes",
+ "hb_all_saved": "All saved ✓",
+ "hb_changed": "Changed",
+ "hb_was": "was {value}",
+ "hb_save": "Save changes",
+ "hb_saving": "Saving…",
+ "hb_discard": "Discard"
 }
