@@ -19,7 +19,7 @@ import { PlateDrawing } from "./plate";
 import { useProgrammeConfig } from "@/lib/plus/client/programme-config";
 import { MobileApiError } from "@/lib/plus/client/api";
 import { changeLine, getFood, mealPollMs, itemFromRecognised, recognizeMeal, toSubmission, type Recognition, type ReviewItem } from "@/lib/plus/meal-review";
-import { FoodArt, MealReviewItems, PrimaryButton } from "./meal-review";
+import { MealFoodsCard, MealReviewItems, PrimaryButton } from "./meal-review";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { ActionButton, AppBar, CenterSpinner, EmbeddedScreen, EmptyState, Page, SectionTabs, useFeedback } from "../ui/vita";
 import { MealPlansScreen } from "../care/meal-plans";
@@ -441,7 +441,6 @@ export function MealPhotoComposeScreen({ retakeOf }: { retakeOf?: number }) {
 /** One meal photo and any nutritionist feedback — Flutter MealPhotoDetailPage. */
 export function MealPhotoDetailScreen({ id }: { id: number }) {
   const t = useT();
-  const { language } = useLanguage();
   const { push } = usePlusPaths();
   const [photo, setPhoto] = useState<MealPhoto | null>(null);
   const [error, setError] = useState(false);
@@ -530,37 +529,17 @@ export function MealPhotoDetailScreen({ id }: { id: number }) {
               ) : null}
             </div>
             {photo.foods.length ? (
-              <div data-testid="meal-foods" className="mrv-card">
-                <div className="mrv-sub">{t("mr_foods_title")}</div>
-                <ul className="mrv-foods">
-                  {photo.foods.map((food, i) => (
-                    <li key={i}>
-                      <FoodArt group={food.group_code} size={40} />
-                      <span className="tx">
-                        <b>{language === "rw" && food.name_rw ? food.name_rw : food.name}</b>
-                        <small>
-                          {[food.portion && food.portion !== `${food.grams} g` ? food.portion : null, food.grams != null ? `${food.grams} g` : null, food.coach_changed ? t("mr_coach_changed") : null, !food.verified ? t("mr_unverified") : null].filter(Boolean).join(" · ")}
-                        </small>
-                      </span>
-                      {food.kcal != null ? <span className="kc">~{food.kcal} kcal</span> : null}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mrv-lead" style={{ marginTop: 6 }}>{photo.status === "reviewed" ? `${t("mr_estimate_badge")} · ${t("mr_checked_foods")}` : t("mr_estimate_waiting")}</div>
+              <MealFoodsCard photo={photo}>
                 {photo.changes.length ? (
-                  <div data-testid="meal-changes" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed var(--vc-line)" }}>
-                    <div style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-chip-orange-ink)" }}>{t("mr_changes_title")}</div>
+                  <div data-testid="meal-changes" className="mrx-changes">
+                    <b>{t("mr_changes_title")}</b>
                     {photo.changes.map((change, i) => {
                       const line = changeLine(change);
-                      return (
-                        <div key={i} style={{ marginTop: 4, fontSize: 13, color: "var(--vc-body)" }}>
-                          • {t(line.key, line.vars)}
-                        </div>
-                      );
+                      return <p key={i}>• {t(line.key, line.vars)}</p>;
                     })}
                   </div>
                 ) : null}
-              </div>
+              </MealFoodsCard>
             ) : null}
         {photo.review ? (
           <div style={{ marginTop: 20, padding: 14, borderRadius: 12, background: photo.status === "needs_retake" ? "var(--vc-tile-peach)" : "var(--vc-tile-mint)" }}>

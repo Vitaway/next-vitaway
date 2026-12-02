@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight3, Clock, Crown1, ReceiptItem, TickCircle, Warning2 } from "@/lib/plus/icons";
+import { Clock, Crown1, ReceiptItem, TickCircle, Warning2 } from "@/lib/plus/icons";
 import { useT } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useBack } from "@/lib/plus/nav";
@@ -98,31 +98,29 @@ export function stashPayment(req: PaymentRequest) {
   }
 }
 
-function PlanCard({ plan, selected, onClick }: { plan: PlanOption; selected: boolean; onClick: () => void }) {
+function PlanCard({ plan, busy, disabled, onChoose }: { plan: PlanOption; busy: boolean; disabled: boolean; onChoose: () => void }) {
   const t = useT();
   const suffix = plan.suffixText ?? t(plan.priceSuffixKey);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{ width: "100%", marginBottom: 12, padding: 14, borderRadius: 10, textAlign: "left", border: selected ? `1.8px solid ${ACCENT}` : `1px solid ${navyA(0.08)}`, background: selected ? "color-mix(in srgb, #2BB3A3 6%, var(--vc-surface))" : "var(--vc-surface)", transition: "all 220ms cubic-bezier(.2,.8,.2,1)", display: "flex", gap: 12, alignItems: "flex-start" }}
-    >
-      <span style={{ width: 22, height: 22, marginTop: 2, flex: "none", borderRadius: "50%", border: `2px solid ${selected ? ACCENT : navyA(0.25)}`, background: selected ? ACCENT : "transparent", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {selected ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : null}
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ flex: 1, fontSize: 16, fontWeight: 800, color: "var(--vc-ink)" }}>{plan.label ?? t(plan.titleKey)}</span>
-          {plan.badgeKey ? <span style={{ padding: "3px 8px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 13, fontWeight: 800 }}>{t(plan.badgeKey)}</span> : null}
+    <div style={{ width: "100%", marginBottom: 12, padding: 14, borderRadius: 10, textAlign: "left", border: `1px solid ${navyA(0.08)}`, background: "var(--vc-surface)" }}>
+      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ flex: 1, fontSize: 16, fontWeight: 800, color: "var(--vc-ink)" }}>{plan.label ?? t(plan.titleKey)}</span>
+            {plan.badgeKey ? <span style={{ padding: "3px 8px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 13, fontWeight: 800 }}>{t(plan.badgeKey)}</span> : null}
+          </span>
+          {plan.kind === "plan" ? <span style={{ display: "block", marginTop: 2, fontSize: 13, fontWeight: 600, color: navyA(0.5) }}>{t(plan.subtitleKey)}</span> : null}
         </span>
-        {plan.kind === "plan" ? <span style={{ display: "block", marginTop: 2, fontSize: 13, fontWeight: 600, color: navyA(0.5) }}>{t(plan.subtitleKey)}</span> : null}
-      </span>
-      <span style={{ textAlign: "right", flex: "none" }}>
-        {plan.listPrice ? <span style={{ display: "block", fontSize: 13, fontWeight: 700, textDecoration: "line-through", color: navyA(0.4) }}>{priceLabel(plan.listPrice)}</span> : null}
-        <span style={{ display: "block", fontSize: 18, fontWeight: 800, color: "var(--vc-ink)" }}>{priceLabel(plan.price)}</span>
-        <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: navyA(0.45) }}>RWF{suffix}</span>
-      </span>
-    </button>
+        <span style={{ textAlign: "right", flex: "none" }}>
+          {plan.listPrice ? <span style={{ display: "block", fontSize: 13, fontWeight: 700, textDecoration: "line-through", color: navyA(0.4) }}>{priceLabel(plan.listPrice)}</span> : null}
+          <span style={{ display: "block", fontSize: 18, fontWeight: 800, color: "var(--vc-ink)" }}>{priceLabel(plan.price)}</span>
+          <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: navyA(0.45) }}>RWF{suffix}</span>
+        </span>
+      </div>
+      <button type="button" className="vita-tap vita-plan-pay" data-testid={`pay-${plan.kind}-${plan.refId}`} disabled={disabled || busy} onClick={onChoose}>
+        {busy ? "…" : t("pricing_pay", { price: priceLabel(plan.price) })}
+      </button>
+    </div>
   );
 }
 
@@ -135,7 +133,7 @@ function bestValueCode(packs: MembershipPackage[]): string | null {
   return paid.reduce((best, p) => (p.price_rwf / p.duration_days < best.price_rwf / best.duration_days ? p : best)).code;
 }
 
-function PriceCard({ pack, selected, best, onSelect }: { pack: MembershipPackage; selected: boolean; best: boolean; onSelect: () => void }) {
+function PriceCard({ pack, best, label, busy, disabled, onChoose }: { pack: MembershipPackage; best: boolean; label: string; busy: boolean; disabled: boolean; onChoose: () => void }) {
   const t = useT();
   const free = pack.billing === "free";
   const per = free ? t("pricing_free_days", { days: pack.duration_days }) : pack.billing === "monthly" ? t("pricing_per_month") : t("pricing_one_payment", { days: pack.duration_days });
@@ -145,20 +143,7 @@ function PriceCard({ pack, selected, best, onSelect }: { pack: MembershipPackage
     return { key: k, label: t(`incl_${k}`), detail: off || raw.toLowerCase() === "yes" ? "" : raw, off };
   });
   return (
-    <div
-      role="radio"
-      aria-checked={selected}
-      tabIndex={0}
-      className={cx("vita-price-card", selected && "on", best && "best")}
-      data-testid={`package-${pack.code}`}
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
-    >
+    <div className={cx("vita-price-card", best && "best")} data-testid={`package-${pack.code}`}>
       {best ? <span className="vita-price-badge">{t("plans_best_value")}</span> : null}
       <p className="nm">{pack.name}</p>
       <p className="who">{pack.tagline || pack.who_it_is_for}</p>
@@ -167,10 +152,9 @@ function PriceCard({ pack, selected, best, onSelect }: { pack: MembershipPackage
         {free ? null : <span className="cur">RWF</span>}
       </p>
       <p className="per">{per}</p>
-      <span className="pick" aria-hidden>
-        {selected ? <TickCircle size={18} color="currentColor" variant="Bold" /> : null}
-        {selected ? t("pricing_selected") : t("pricing_choose")}
-      </span>
+      <button type="button" className="vita-tap pick" data-testid={`choose-${pack.code}`} disabled={disabled || busy} onClick={onChoose}>
+        {busy ? "…" : label}
+      </button>
       {inclusions.length ? (
         <ul className="feat" aria-label={t("programme_whats_included")}>
           {inclusions.map((item) => (
@@ -195,22 +179,20 @@ function MembershipPlans({ packages }: { packages: MembershipPackage[] }) {
   const { toast } = useFeedback();
   const { user } = useMe();
   const sub = useSubscription();
-  const [selected, setSelected] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [busyCode, setBusyCode] = useState<string | null>(null);
   const ordered = [...packages].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-  const current = ordered[Math.min(selected, Math.max(0, ordered.length - 1))] ?? null;
   const onTrial = care.onTrial || sub.onTrial;
   const trialDays = care.onTrial ? care.daysLeft : sub.daysLeft;
   const best = bestValueCode(ordered);
-  const cta = !current
-    ? t("choose_plan")
-    : current.billing === "free"
+  /** The button on each card: the trial states for the free plan, the price for a paid one. */
+  const labelFor = (pack: MembershipPackage) =>
+    pack.billing === "free"
       ? onTrial
         ? t("home_trial_days_left", { days: `${trialDays}` })
         : sub.canTrial
           ? t("plans_start_trial")
           : t("trial_already_used")
-      : t("plans_continue", { plan: current.name, price: priceLabel(current.price_rwf) });
+      : t("pricing_pay", { price: priceLabel(pack.price_rwf) });
 
   /** The free trial starts with one tap; programme and safety questions come later. */
   const startTrial = async () => {
@@ -253,13 +235,14 @@ function MembershipPlans({ packages }: { packages: MembershipPackage[] }) {
     }
   };
 
-  const choose = async () => {
-    if (!current || busy) return;
-    setBusy(true);
+  /** One tap on a plan opens IremboPay (or starts the free trial). Nothing is chosen until then. */
+  const choose = async (pack: MembershipPackage) => {
+    if (busyCode) return;
+    setBusyCode(pack.code);
     try {
-      await (current.billing === "free" ? startTrial() : pay(current));
+      await (pack.billing === "free" ? startTrial() : pay(pack));
     } finally {
-      setBusy(false);
+      setBusyCode(null);
     }
   };
   return (
@@ -277,13 +260,18 @@ function MembershipPlans({ packages }: { packages: MembershipPackage[] }) {
           <p>{t("plans_legal_note")}</p>
         </div>
         <PaidBanner onChoose={() => push("/programmes")} style={{ marginBottom: 16 }} />
-        <div className="vita-price-grid" role="radiogroup" aria-label={t("plans_elevate_title")}>
-          {ordered.map((pack, i) => (
-            <PriceCard key={pack.code} pack={pack} selected={selected === i} best={pack.code === best} onSelect={() => setSelected(i)} />
+        <div className="vita-price-grid" aria-label={t("plans_elevate_title")}>
+          {ordered.map((pack) => (
+            <PriceCard
+              key={pack.code}
+              pack={pack}
+              best={pack.code === best}
+              label={labelFor(pack)}
+              busy={busyCode === pack.code}
+              disabled={busyCode !== null || (pack.billing === "free" && (onTrial || !sub.canTrial))}
+              onChoose={() => void choose(pack)}
+            />
           ))}
-        </div>
-        <div className="vita-pricing-cta">
-          <ActionButton full label={cta} loading={busy} disabled={busy || (current?.billing === "free" && (onTrial || !sub.canTrial))} icon={<ArrowRight3 size={18} color="currentColor" />} onClick={() => void choose()} />
         </div>
       </div>
     </div>
@@ -300,8 +288,8 @@ export function PlansScreen() {
   const packages = useMembershipPackages();
   const [plans, setPlans] = useState<PlanOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState(0);
   const [startingTrial, setStartingTrial] = useState(false);
+  const [payingRef, setPayingRef] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -309,7 +297,6 @@ export function PlansScreen() {
       .then((body) => {
         if (!live) return;
         setPlans(applyPlanRows(asList<Record<string, unknown>>(body)));
-        setSelected(0);
       })
       .catch(() => undefined)
       .finally(() => live && setLoading(false));
@@ -327,41 +314,41 @@ export function PlansScreen() {
   const paidActive = subscribed && !onTrial;
   const days = sub.daysLeft;
   const daysUnit = days === 1 ? t("day_one") : t("days");
-  const current = plans.length ? plans[Math.min(selected, plans.length - 1)] : null;
-  const planName = current ? current.label ?? t(current.titleKey) : "";
   const sellTrial = !orgPrice && sub.canTrial;
-  const cta = paidActive ? t("plan_already_activated") : sellTrial ? t("plans_start_trial") : t("plans_continue", { plan: planName, price: priceLabel(current?.price ?? 0) });
 
-  const subscribe = async () => {
-    if (sub.active && !sub.onTrial) return toast(t("plan_already_activated"));
-    if (!orgOff && sub.canTrial) {
-      setStartingTrial(true);
-      const today = new Date();
-      const end = new Date(today.getTime() + 14 * 86_400_000);
-      const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      try {
-        await mobileRequest("/subscriptions/", { method: "POST", body: { plan: 1, user: user?.id, start_date: ymd(today), end_date: ymd(end) } });
-        invalidate("/subscriptions/", "/me/");
-        toast(t("plan_activated"));
-        replace("/home");
-      } catch (error) {
-        await sub.reload();
-        const body = error instanceof MobileApiError ? (error.body as { detail?: unknown } | undefined) : undefined;
-        toast(String(body?.detail ?? "").toLowerCase().includes("already") ? t("trial_already_used") : t("trial_start_failed"), { error: true });
-      } finally {
-        setStartingTrial(false);
-      }
-      return;
+  /** The free trial starts with one tap from the banner. */
+  const startTrialNow = async () => {
+    if (startingTrial) return;
+    setStartingTrial(true);
+    const today = new Date();
+    const end = new Date(today.getTime() + 14 * 86_400_000);
+    const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    try {
+      await mobileRequest("/subscriptions/", { method: "POST", body: { plan: 1, user: user?.id, start_date: ymd(today), end_date: ymd(end) } });
+      invalidate("/subscriptions/", "/me/");
+      toast(t("plan_activated"));
+      replace("/home");
+    } catch (error) {
+      await sub.reload();
+      const body = error instanceof MobileApiError ? (error.body as { detail?: unknown } | undefined) : undefined;
+      toast(String(body?.detail ?? "").toLowerCase().includes("already") ? t("trial_already_used") : t("trial_start_failed"), { error: true });
+    } finally {
+      setStartingTrial(false);
     }
-    if (!current) return;
-    const title = current.label ?? t(current.titleKey);
+  };
+
+  /** One tap on a plan goes to payment for that plan. */
+  const payFor = (plan: PlanOption) => {
+    if (paidActive) return toast(t("plan_already_activated"));
+    setPayingRef(`${plan.kind}-${plan.refId}`);
+    const title = plan.label ?? t(plan.titleKey);
     stashPayment({
-      planId: current.kind === "plan" ? current.planId : null,
-      packageId: current.kind === "package" ? Number.parseInt(current.refId, 10) || null : null,
-      serviceId: current.kind === "service" ? current.refId : null,
+      planId: plan.kind === "plan" ? plan.planId : null,
+      packageId: plan.kind === "package" ? Number.parseInt(plan.refId, 10) || null : null,
+      serviceId: plan.kind === "service" ? plan.refId : null,
       planTitle: title,
-      renews: current.kind === "plan" ? t(current.subtitleKey) : title,
-      price: current.price,
+      renews: plan.kind === "plan" ? t(plan.subtitleKey) : title,
+      price: plan.price,
     });
     push("/payment");
   };
@@ -402,22 +389,26 @@ export function PlansScreen() {
                   ))}
                 </div>
               ) : sellTrial ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", marginBottom: 16, borderRadius: 8, background: "color-mix(in srgb, #2BB3A3 12%, transparent)" }}>
-                  <Crown1 size={20} color={ACCENT} />
-                  <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "var(--vc-navy)" }}>{t("plans_trial_included")}</span>
+                <div style={{ padding: "12px 14px", marginBottom: 16, borderRadius: 10, background: "color-mix(in srgb, #2BB3A3 12%, transparent)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Crown1 size={20} color={ACCENT} />
+                    <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "var(--vc-navy)" }}>{t("plans_trial_included")}</span>
+                  </div>
+                  <button type="button" className="vita-tap vita-plan-pay" data-testid="start-trial" disabled={startingTrial} onClick={() => void startTrialNow()} style={{ background: ACCENT }}>
+                    {startingTrial ? "…" : t("plans_start_trial")}
+                  </button>
                 </div>
               ) : null}
               {plans.length > 1 ? <div style={{ marginBottom: 10, fontSize: 15, fontWeight: 800, color: "var(--vc-navy)" }}>{t("plans_how_pay")}</div> : null}
               {!plans.length && orgName ? <p style={{ margin: "0 0 12px", textAlign: "center", fontWeight: 600, color: navyA(0.55) }}>{orgName} has not turned any prices on yet.</p> : null}
               <div className="vita-flex-list">
-                {plans.map((p, i) => (
-                  <PlanCard key={`${p.kind}-${p.refId}`} plan={p} selected={selected === i} onClick={() => setSelected(i)} />
+                {plans.map((p) => (
+                  <PlanCard key={`${p.kind}-${p.refId}`} plan={p} busy={payingRef === `${p.kind}-${p.refId}`} disabled={paidActive || payingRef !== null} onChoose={() => payFor(p)} />
                 ))}
               </div>
             </>
           )}
           <p style={{ margin: "12px 0 16px", textAlign: "center", fontSize: 13, lineHeight: 1.4, color: navyA(0.4) }}>{t("plans_legal_note")}</p>
-          {plans.length ? <ActionButton full label={cta} loading={startingTrial} disabled={paidActive || startingTrial} onClick={() => void subscribe()} style={{ background: ACCENT }} /> : null}
         </div>
       )}
     </div>

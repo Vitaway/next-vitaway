@@ -161,6 +161,9 @@ export function MetricFeedbackBox({ kind, title, body }: { kind: FeedbackKind; t
   );
 }
 
+/** Stands in for the typed text so a phone keyboard has something to delete: its Backspace then arrives as a shorter value. */
+const NATIVE_SENTINEL = "••";
+
 export function NumericKeypad({
   onKey,
   showDecimal = false,
@@ -176,6 +179,52 @@ export function NumericKeypad({
 }) {
   const t = useT();
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", showDecimal ? "." : "", "0", "del"];
+  const nativeRef = useRef<HTMLInputElement>(null);
+  // The newest handler, so digits that arrive together are each applied after the screen has updated from the one before.
+  const keyRef = useRef(onKey);
+  useEffect(() => {
+    keyRef.current = onKey;
+  }, [onKey]);
+
+  /** Put the caret after the sentinel, so the next character or Backspace lands where we expect. */
+  const resetNative = () => {
+    const el = nativeRef.current;
+    if (!el) return;
+    el.value = NATIVE_SENTINEL;
+    try {
+      el.setSelectionRange(NATIVE_SENTINEL.length, NATIVE_SENTINEL.length);
+    } catch {
+      /* some browsers refuse on a hidden input: the next input event still works */
+    }
+  };
+
+  // The phone's own keyboard: opens when the screen opens (where the browser allows it) and whenever a number box is tapped.
+  useEffect(() => {
+    const el = nativeRef.current;
+    el?.focus({ preventScroll: true });
+    const onClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-numeric-target]")) {
+        nativeRef.current?.focus({ preventScroll: true });
+        resetNative();
+      }
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
+  const onNativeInput = () => {
+    const el = nativeRef.current;
+    if (!el) return;
+    const value = el.value;
+    if (value.length < NATIVE_SENTINEL.length) onKey("del");
+    else if (value !== NATIVE_SENTINEL) {
+      const typed = [...value.split(NATIVE_SENTINEL).join("")].map((ch) => (/[0-9]/.test(ch) ? ch : (ch === "." || ch === ",") && showDecimal ? "." : "")).filter(Boolean);
+      // One tap is the usual case: apply it at once. Several at once (paste, autofill) go one after another.
+      typed.forEach((ch, i) => (i === 0 ? onKey(ch) : window.setTimeout(() => keyRef.current(ch), i * 30)));
+    }
+    resetNative();
+  };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
@@ -195,9 +244,33 @@ export function NumericKeypad({
   }, [onKey, showDecimal, onNext, onSubmit]);
   return (
     <>
+    <input
+      ref={nativeRef}
+      className="vita-native-num"
+      type="text"
+      inputMode={showDecimal ? "decimal" : "numeric"}
+      enterKeyHint={onSubmit ? "done" : "next"}
+      autoComplete="off"
+      autoCorrect="off"
+      spellCheck={false}
+      defaultValue={NATIVE_SENTINEL}
+      aria-label={t("log_type_hint")}
+      onInput={onNativeInput}
+      onFocus={resetNative}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && onSubmit) {
+          event.preventDefault();
+          onSubmit();
+        } else if (event.key === "Tab" && onNext && !event.shiftKey) {
+          event.preventDefault();
+          onNext();
+        }
+      }}
+    />
     <p className="vita-type-hint">
       <span aria-hidden>⌨</span> {onNext ? t("log_type_hint_fields") : t("log_type_hint")}
     </p>
+    <p className="vita-tap-hint">{t("log_tap_to_type")}</p>
     <div className="vita-keypad" style={{ padding: "0 18px" }}>
       {keys.map((key, i) =>
         !key ? (
@@ -224,7 +297,43 @@ export function BlinkCursor({ height = 44 }: { height?: number }) {
   return <span className="vita-cursor" style={{ height, width: 3, marginLeft: 4 }} aria-hidden />;
 }
 
-/** Time picker sheet (showVitaTimePicker). */
+/** Time picker sheet (showVitaTimePicker): hour and minute lists with a few quick times. 24-hour clock. */
+const PICK_HOURS = Array.from({ length: 24 }, (_, i) => i);
+const QUICK_TIMES: Array<{ hour: number; minute: number }> = [
+  { hour: 7, minute: 0 },
+  { hour: 12, minute: 0 },
+  { hour: 18, minute: 0 },
+  { hour: 21, minute: 0 },
+];
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** Every 5 minutes, plus the current minute when it is not one of them (a saved 14:37 stays pickable). */
+function minuteChoices(current: number): number[] {
+  const steps = Array.from({ length: 12 }, (_, i) => i * 5);
+  return steps.includes(current) ? steps : [...steps, current].sort((x, y) => x - y);
+}
+
+function PickColumn({ label, values, selected, onPick }: { label: string; values: number[]; selected: number; onPick: (n: number) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    const on = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el && on) el.scrollTop = on.offsetTop - el.clientHeight / 2 + on.clientHeight / 2;
+  }, [selected]);
+  return (
+    <div className="vtp-col">
+      <span className="vtp-label">{label}</span>
+      <div className="vtp-list" ref={box} role="group" aria-label={label}>
+        {values.map((n) => (
+          <button key={n} type="button" className="vita-tap vtp-item" aria-pressed={n === selected} onClick={() => onPick(n)}>
+            {two(n)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function TimePickerModal({
   open,
   value,
@@ -236,9 +345,13 @@ export function TimePickerModal({
   onClose: () => void;
   onPick: (value: { hour: number; minute: number }) => void;
 }) {
-  const [text, setText] = useState("");
+  const [hour, setHour] = useState(value.hour);
+  const [minute, setMinute] = useState(value.minute);
   useEffect(() => {
-    if (open) setText(`${String(value.hour).padStart(2, "0")}:${String(value.minute).padStart(2, "0")}`);
+    if (open) {
+      setHour(value.hour);
+      setMinute(value.minute);
+    }
   }, [open, value.hour, value.minute]);
   return (
     <Modal
@@ -254,15 +367,41 @@ export function TimePickerModal({
             tone="teal"
             label="OK"
             onClick={() => {
-              const [h, m] = text.split(":").map((n) => Number.parseInt(n, 10));
-              if (Number.isFinite(h) && Number.isFinite(m)) onPick({ hour: h, minute: m });
+              onPick({ hour, minute });
               onClose();
             }}
           />
         </>
       }
     >
-      <input type="time" className="vita-input" value={text} onChange={(e) => setText(e.target.value)} style={{ fontSize: 22, fontWeight: 800, textAlign: "center" }} />
+      <div className="vtp" data-testid="time-picker">
+        <div className="vtp-now" aria-live="polite">
+          {two(hour)}:{two(minute)}
+        </div>
+        <div className="vtp-quick">
+          {QUICK_TIMES.map((q) => (
+            <button
+              key={`${q.hour}:${q.minute}`}
+              type="button"
+              className="vita-tap vtp-chip"
+              aria-pressed={q.hour === hour && q.minute === minute}
+              onClick={() => {
+                setHour(q.hour);
+                setMinute(q.minute);
+              }}
+            >
+              {two(q.hour)}:{two(q.minute)}
+            </button>
+          ))}
+        </div>
+        <div className="vtp-cols">
+          <PickColumn label="Hour" values={PICK_HOURS} selected={hour} onPick={setHour} />
+          <span className="vtp-colon" aria-hidden>
+            :
+          </span>
+          <PickColumn label="Minute" values={minuteChoices(minute)} selected={minute} onPick={setMinute} />
+        </div>
+      </div>
     </Modal>
   );
 }

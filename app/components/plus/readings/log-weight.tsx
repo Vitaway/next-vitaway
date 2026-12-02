@@ -109,6 +109,9 @@ export default function LogWeightScreen() {
             <TimeChip label={timeLabel} onClick={() => setPicking(true)} />
           </div>
           <div
+            data-numeric-target
+            role="button"
+            tabIndex={0}
             aria-live="polite"
             aria-label={`${t("your_weight")}${text ? `: ${text} kg` : ""}`}
             style={{ marginTop: 14, padding: "12px 4px 14px", borderRadius: 8, background: "var(--vc-surface)", border: "2.5px solid var(--vc-navy)", boxShadow: "0 6px 14px rgba(var(--vc-navy-rgb),0.18)", textAlign: "center" }}

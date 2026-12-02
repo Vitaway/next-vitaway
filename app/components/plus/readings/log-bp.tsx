@@ -24,6 +24,7 @@ function FieldTile({ value, placeholder, label, unit, selected, onClick }: { val
   return (
     <button
       type="button"
+      data-numeric-target
       onClick={onClick}
       aria-label={`${label}${value ? `: ${value} ${unit}` : ""}`}
       aria-pressed={selected}

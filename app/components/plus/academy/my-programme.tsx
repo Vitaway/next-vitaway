@@ -108,6 +108,12 @@ export function MyProgrammeBlock({ home }: { home: AcademyHome }) {
   );
 }
 
+/** A course is finished when every live item in it is done. */
+const courseDone = (c: LibraryCourse) => c.live_items > 0 && (c.done_items ?? 0) >= c.live_items;
+/** "Video briefs · 6 items", or how far the member is, or "Finished". */
+const courseSub = (c: LibraryCourse, T: ReturnType<typeof useAcademyText>) =>
+  courseDone(c) ? T.finished : (c.done_items ?? 0) > 0 ? `${T.briefs} · ${T.doneOf(c.done_items ?? 0, c.live_items)}` : `${T.briefs} · ${T.itemsN(c.live_items)}`;
+
 /** Video briefs that fit each programme, best first (the rest of the library follows). */
 const BRIEFS_FOR: Record<string, string[]> = {
   DC: ["SH-01", "SH-04", "SH-02", "SH-03"],
@@ -128,14 +134,16 @@ export function RecommendedBlock({ courseId }: { courseId?: string | null }) {
     const briefs = (lib.data ?? [])
       .filter((c) => c.kind === "briefs" && c.first_item && c.live_items > 0)
       .sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id))
+      // Courses the member has already finished go last, so what is shown is what is still to do.
+      .sort((a, b) => Number(courseDone(a)) - Number(courseDone(b)))
       .slice(0, 4)
-      .map((c) => ({ key: c.id, title: c.short, sub: `${T.briefs} · ${T.itemsN(c.live_items)}`, scene: weekScene(Number(c.id.slice(3)) || 1), play: true, tag: T.briefs, go: () => push(`/learn/${c.id}/${c.first_item}`) }));
+      .map((c) => ({ key: c.id, title: c.short, sub: courseSub(c, T), scene: weekScene(Number(c.id.slice(3)) || 1), play: true, tag: T.briefs, done: courseDone(c), go: () => push(`/learn/${c.id}/${c.first_item}`) }));
     const live = (recipes.data?.sections ?? []).flatMap((s) => s.items.filter((i) => i.live && !i.done));
     // A different pair each day, so the row does not go stale.
     const day = Math.floor(Date.now() / 86_400_000);
     const picks = live.length ? [live[day % live.length], live[(day + 7) % live.length]].filter((x, i, a) => a.indexOf(x) === i) : [];
     const art = ["pot", "salad", "snack", "cup", "glass"];
-    const rec = picks.map((i, n) => ({ key: i.id, title: i.title, sub: T.recipes, scene: art[(day + n) % art.length], play: false, tag: T.recipes, go: () => push(`/learn/RECIPES/${i.id}`) }));
+    const rec = picks.map((i, n) => ({ key: i.id, title: i.title, sub: T.recipes, scene: art[(day + n) % art.length], play: false, tag: T.recipes, done: false, go: () => push(`/learn/RECIPES/${i.id}`) }));
     return [...briefs, ...rec];
   }, [lib.data, recipes.data, courseId, push, T]);
   if (!cards.length) return null;
@@ -147,8 +155,8 @@ export function RecommendedBlock({ courseId }: { courseId?: string | null }) {
       </div>
       <div className="ac-cgrid ac-rec-grid">
         {cards.map((c) => (
-          <button key={c.key} type="button" className="ac-ccard" onClick={c.go}>
-            <span className="ac-ccard-art"><Art scene={c.scene} play={c.play} label={c.title} /><span className="ac-ccard-tag">{c.tag}</span></span>
+          <button key={c.key} type="button" className={`ac-ccard${c.done ? " is-done" : ""}`} onClick={c.go}>
+            <span className="ac-ccard-art"><Art scene={c.scene} play={c.play} label={c.title} /><span className="ac-ccard-tag">{c.tag}</span>{c.done ? <span className="ac-ccard-check" role="img" aria-label={T.finished}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span> : null}</span>
             <span className="ac-ccard-tx"><b>{c.title}</b><small>{c.sub}</small></span>
           </button>
         ))}
@@ -168,18 +176,18 @@ export function LibraryScreen({ initialFilter }: { initialFilter?: string }) {
   const mine = home.data?.programme?.course_id;
 
   const cards = useMemo(() => {
-    const out: { key: string; title: string; sub: string; scene: string; play?: boolean; tag: string; go: () => void }[] = [];
+    const out: { key: string; title: string; sub: string; scene: string; play?: boolean; tag: string; done?: boolean; go: () => void }[] = [];
     for (const c of lib.data ?? []) {
       if (c.kind === "programme" && (f === "all" || f === "prog")) {
-        out.push({ key: c.id, title: c.title, sub: c.id === mine ? T.yours : T.programme12, scene: programmeScene(c.id), tag: c.id === mine ? T.yours : T.join, go: () => (c.id === mine && c.first_item ? push(`/learn/${c.id}/${c.first_item}`) : push("/programmes")) });
+        out.push({ key: c.id, title: c.title, sub: c.id === mine ? T.yours : T.programme12, scene: programmeScene(c.id), tag: c.id === mine ? T.yours : T.join, done: courseDone(c), go: () => (c.id === mine && c.first_item ? push(`/learn/${c.id}/${c.first_item}`) : push("/programmes")) });
       }
       if (c.kind === "briefs" && (f === "all" || f === "brief") && c.first_item) {
-        out.push({ key: c.id, title: c.short, sub: `${T.briefs} · ${T.itemsN(c.live_items)}`, scene: weekScene(Number(c.id.slice(3)) || 1), play: true, tag: T.briefs, go: () => push(`/learn/${c.id}/${c.first_item}`) });
+        out.push({ key: c.id, title: c.short, sub: courseSub(c, T), scene: weekScene(Number(c.id.slice(3)) || 1), play: true, tag: T.briefs, done: courseDone(c), go: () => push(`/learn/${c.id}/${c.first_item}`) });
       }
     }
     if (f === "all" || f === "recipes") {
       for (const s of recipes.data?.sections ?? []) for (const i of s.items.filter((x) => x.live)) {
-        out.push({ key: i.id, title: i.title, sub: T.recipes, scene: recipeScene(""), tag: T.recipes, go: () => push(`/learn/RECIPES/${i.id}`) });
+        out.push({ key: i.id, title: i.title, sub: i.done ? T.finished : T.recipes, scene: recipeScene(""), tag: T.recipes, done: i.done, go: () => push(`/learn/RECIPES/${i.id}`) });
       }
     }
     const qq = q.trim().toLowerCase();
@@ -204,8 +212,8 @@ export function LibraryScreen({ initialFilter }: { initialFilter?: string }) {
         ) : (
           <div className="ac-cgrid">
             {cards.map((c) => (
-              <button key={c.key} type="button" className="ac-ccard" onClick={c.go}>
-                <span className="ac-ccard-art"><Art scene={c.scene} play={c.play} label={c.title} /><span className="ac-ccard-tag">{c.tag}</span></span>
+              <button key={c.key} type="button" className={`ac-ccard${c.done ? " is-done" : ""}`} onClick={c.go}>
+                <span className="ac-ccard-art"><Art scene={c.scene} play={c.play} label={c.title} /><span className="ac-ccard-tag">{c.tag}</span>{c.done ? <span className="ac-ccard-check" role="img" aria-label={T.finished}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span> : null}</span>
                 <span className="ac-ccard-tx"><b>{c.title}</b><small>{c.sub}</small></span>
               </button>
             ))}

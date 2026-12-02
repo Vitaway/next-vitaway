@@ -98,66 +98,95 @@ function useReport(kind: Kind): { report: Report | null; loading: boolean } {
   };
 }
 
+const TILE_TINTS = ["var(--vc-tile-mint)", "var(--vc-tile-peach)", "var(--vc-tile-lilac)", "var(--vc-tile-sky)"];
+
+/** A percentage as a ring. Anything else (a count, a blood pressure) is shown as a plain big number. */
+function PercentRing({ value }: { value: number }) {
+  const radius = 20;
+  const circumference = 2 * Math.PI * radius;
+  const shown = Math.max(0, Math.min(100, value));
+  return (
+    <svg className="rp-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden>
+      <circle cx="26" cy="26" r={radius} fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="6" />
+      <circle cx="26" cy="26" r={radius} fill="none" stroke="#1d9e75" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(shown / 100) * circumference} ${circumference}`} transform="rotate(-90 26 26)" />
+    </svg>
+  );
+}
+
 function ReportPaper({ report, name, mrn }: { report: Report; name: string; mrn: string | null }) {
   const { t } = useLanguage();
   return (
     <article className="vita-report-paper" data-testid="report-paper">
-      <header className="vita-report-head">
-        <div>
-          <div className="vita-report-brand">
-            vita<span>way</span> Plus
-          </div>
+      <header className="rp-band">
+        <span className="rp-logo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/plus-assets/vitaway-logo.png" alt="Vitaway" />
+        </span>
+        <div className="rp-title">
+          <small>Vitaway Plus</small>
           <h2>{report.title}</h2>
           <p>{report.period}</p>
         </div>
-        <div className="vita-report-who">
+        <div className="rp-who">
           <b>{name || t("rp_member")}</b>
-          {mrn ? <span>MRN {mrn}</span> : null}
+          {mrn ? <span>{/^mrn/i.test(mrn) ? mrn : `MRN ${mrn}`}</span> : null}
         </div>
       </header>
-      {report.empty ? (
-        <p className="vita-report-empty">{report.empty}</p>
-      ) : (
-        <>
-          {report.lines.length ? (
-            <div className="vita-report-sum">
-              <span>{t("rp_in_short")}</span>
-              {report.lines.map((l) => (
-                <p key={l}>{l}</p>
-              ))}
+      <div className="rp-body">
+        {report.empty ? (
+          <p className="vita-report-empty">{report.empty}</p>
+        ) : (
+          <>
+            <div className="rp-kpis">
+              {report.kpis.map(([v, l], i) => {
+                const percent = /^\d{1,3}%$/.test(v) ? Number.parseInt(v, 10) : null;
+                return (
+                  <div key={l} className="rp-kpi" style={{ background: TILE_TINTS[i % TILE_TINTS.length] }}>
+                    <span className="rp-kpi-tx">
+                      <b>{v}</b>
+                      <span>{l}</span>
+                    </span>
+                    {percent !== null ? <PercentRing value={percent} /> : null}
+                  </div>
+                );
+              })}
             </div>
-          ) : null}
-          <div className="vita-report-kpis">
-            {report.kpis.map(([v, l]) => (
-              <div key={l}>
-                <b>{v}</b>
-                <span>{l}</span>
+            {report.lines.length ? (
+              <div className="rp-sum">
+                <h3>{t("rp_in_short")}</h3>
+                <ul>
+                  {report.lines.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
               </div>
-            ))}
-          </div>
-          {report.rows.length ? (
-            <div className="vita-report-table" role="table">
-              <div role="row" className="th">
-                {report.head.map((h) => (
-                  <span key={h} role="columnheader">
-                    {h}
-                  </span>
-                ))}
-              </div>
-              {report.rows.map((r, i) => (
-                <div key={i} role="row">
-                  {r.map((c, j) => (
-                    <span key={j} role="cell">
-                      {c}
+            ) : null}
+            {report.rows.length ? (
+              <div className="rp-table" role="table">
+                <div role="row" className="th">
+                  {report.head.map((h) => (
+                    <span key={h} role="columnheader">
+                      {h}
                     </span>
                   ))}
                 </div>
-              ))}
-            </div>
-          ) : null}
-        </>
-      )}
-      <footer className="vita-report-foot">{t("rp_footer")}</footer>
+                {report.rows.map((r, i) => (
+                  <div key={i} role="row">
+                    {r.map((c, j) => (
+                      <span key={j} role="cell">
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </>
+        )}
+        <footer className="rp-foot">
+          <span>{t("rp_footer")}</span>
+        </footer>
+      </div>
     </article>
   );
 }
@@ -226,7 +255,7 @@ export default function ReportsScreen() {
   const { report, loading } = useReport(kind);
   const main = team.mine.find((p) => p.can_message) ?? null;
   const name = displayName(me.user);
-  const mrn = (me.user as { medical_record_number?: string | null } | undefined)?.medical_record_number ?? null;
+  const mrn = me.user?.profile?.medical_record_number || (me.user as { medical_record_number?: string | null } | undefined)?.medical_record_number || null;
 
   const share = async () => {
     if (!report || !main) return;

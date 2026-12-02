@@ -18,7 +18,7 @@ import {
 import { useLanguage, useT } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { mobileRequest } from "@/lib/plus/client/api";
-import { ActionButton, AppBar, CenterSpinner, EmptyState, useFeedback } from "../ui/vita";
+import { AppBar, CenterSpinner, EmptyState, useFeedback } from "../ui/vita";
 
 /**
  * Learn for members without a programme course: the same hero, tiles, Today list and 12 weeks as
@@ -147,8 +147,10 @@ export function YourPathBlock({ libraryCount = 0 }: { libraryCount?: number }) {
 /** One academy lesson. Copy is a marked placeholder until CA-11 is published. */
 export function PathLessonScreen({ week, lessonId }: { week: number; lessonId: string }) {
   const t = useT();
+  const T = useAcademyText();
   const { language } = useLanguage();
   const { toast } = useFeedback();
+  const { push, replace } = usePlusPaths();
   const [path, setPath] = useState<AcademyPath | null>(null);
   const [lesson, setLesson] = useState<AcademyLesson | null>(null);
   const [weekRow, setWeekRow] = useState<AcademyWeek | null>(null);
@@ -208,10 +210,23 @@ export function PathLessonScreen({ week, lessonId }: { week: number; lessonId: s
     );
   }
 
+  const lessons = weekRow.lessons;
+  const index = Math.max(0, lessons.findIndex((l) => l.id === lesson.id));
+  const stepOf = (w: AcademyWeek | undefined, last: boolean) => (w && canOpenWeek(w) && w.lessons.length ? { week: w.week, id: (last ? w.lessons[w.lessons.length - 1] : w.lessons[0]).id } : null);
+  const prevStep = index > 0 ? { week: weekRow.week, id: lessons[index - 1].id } : stepOf(weekByNumber(path, week - 1), true);
+  const nextStep = index < lessons.length - 1 ? { week: weekRow.week, id: lessons[index + 1].id } : stepOf(weekByNumber(path, week + 1), false);
+  const go = (step: { week: number; id: string } | null) => (step ? push(`/academy/${step.week}/${step.id}`) : undefined);
+
   return (
     <div className="vita-page w-narrow" style={{ background: "var(--vc-canvas)" }}>
       <AppBar title={t("your_path_week_title", { week: weekRow.week })} />
-      <div style={{ flex: 1, overflowY: "auto", padding: "16px 20px 32px" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "14px 20px 24px" }}>
+        <div className="lp-steps" role="progressbar" aria-valuemin={1} aria-valuemax={lessons.length} aria-valuenow={index + 1} aria-label={t("path_lesson_of", { n: index + 1, total: lessons.length })}>
+          {lessons.map((l, i) => (
+            <i key={l.id} className={l.completed ? "done" : i === index ? "now" : ""} />
+          ))}
+        </div>
+        <p className="lp-count">{t("path_lesson_of", { n: index + 1, total: lessons.length })}</p>
         <div style={{ padding: 12, borderRadius: 10, background: "var(--vc-tile-peach)", display: "flex", gap: 8, alignItems: "flex-start" }}>
           <InfoCircle size={18} color="var(--vc-teal)" />
           <div>
@@ -225,17 +240,49 @@ export function PathLessonScreen({ week, lessonId }: { week: number; lessonId: s
         {lesson.pendingLanguageReview && language === "rw" ? (
           <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--vc-muted)" }}>{t("your_path_language_review")}</p>
         ) : null}
-        <div style={{ marginTop: 28 }}>
-          {lesson.completed ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 16px", borderRadius: 10, background: "var(--vc-tile-mint)" }}>
-              <TickCircle size={20} color="var(--vc-teal)" />
-              <span style={{ fontSize: 15, fontWeight: 800, color: "var(--vc-teal)" }}>{t("your_path_completed")}</span>
-            </div>
-          ) : (
-            <ActionButton label={t("your_path_mark_complete")} onClick={() => void complete()} loading={saving} full />
-          )}
-        </div>
+        {lesson.completed ? (
+          <div style={{ marginTop: 22, display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", borderRadius: 12, background: "var(--vc-tile-mint)" }}>
+            <TickCircle size={20} color="var(--vc-teal)" />
+            <span style={{ fontSize: 15, fontWeight: 800, color: "var(--vc-teal)" }}>{t("your_path_completed")}</span>
+          </div>
+        ) : null}
+        <h2 className="lp-h">{t("path_this_week")}</h2>
+        <ul className="lp-list">
+          {lessons.map((l, i) => (
+            <li key={l.id}>
+              <button type="button" className={i === index ? "now" : ""} aria-current={i === index ? "step" : undefined} onClick={() => i !== index && go({ week: weekRow.week, id: l.id })}>
+                <span className={`lp-dot${l.completed ? " done" : ""}`}>{l.completed ? <TickCircle size={18} color="currentColor" variant="Bold" /> : i + 1}</span>
+                <span className="lp-name">{textOf(l.title, language)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
+      <nav className="lp-nav" aria-label={t("path_lesson_of", { n: index + 1, total: lessons.length })}>
+        <button type="button" className="vita-tap lp-back" disabled={!prevStep} onClick={() => go(prevStep)}>
+          ← {T.back}
+        </button>
+        {lesson.completed ? (
+          nextStep ? (
+            <button type="button" className="vita-tap lp-main" onClick={() => go(nextStep)}>
+              {t("path_next_lesson")} →
+            </button>
+          ) : (
+            <button type="button" className="vita-tap lp-main" onClick={() => replace("/articles")}>
+              {t("path_back_learn")}
+            </button>
+          )
+        ) : (
+          <button type="button" className="vita-tap lp-main" disabled={saving} onClick={() => void complete()}>
+            {saving ? "…" : t("your_path_mark_complete")}
+          </button>
+        )}
+      </nav>
+      {!lesson.completed && nextStep ? (
+        <button type="button" className="lp-skip" onClick={() => go(nextStep)}>
+          {t("path_skip")}
+        </button>
+      ) : null}
     </div>
   );
 }
