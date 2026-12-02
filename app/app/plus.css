@@ -2917,3 +2917,22 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vtp-item { display: block; width: 100%; min-height: 44px; border-radius: 10px; font-size: 20px; font-weight: 700; color: inherit; text-align: center; }
 .vtp-item[aria-pressed="true"] { background: #e8663a; color: #fff; }
 .vtp-colon { align-self: center; margin-top: 22px; font-size: 28px; font-weight: 800; }
+
+/* Living with your conditions */
+.vcl { padding: 0 18px 32px; display: flex; flex-direction: column; gap: 14px; }
+.vcl-sub { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.65); }
+.vcl-card { background: var(--vc-surface); color: var(--vc-ink); border-radius: 18px; padding: 16px; }
+.vcl-card h2 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+.vcl-card h3 { margin: 14px 0 6px; font-size: 14px; font-weight: 800; }
+.vcl-card p { margin: 0; font-size: 14.5px; line-height: 1.5; font-weight: 600; }
+.vcl-card ul { margin: 0; padding-left: 18px; list-style: disc; font-size: 14.5px; line-height: 1.5; font-weight: 600; }
+.vcl-card li + li { margin-top: 6px; }
+.vcl-urgent { margin-top: 14px; padding: 12px; border-radius: 12px; background: rgba(198, 40, 40, 0.1); }
+.vcl-urgent b { font-size: 14px; color: #b3261e; }
+.vcl-urgent p { margin-top: 4px; }
+.vita-root[data-theme="dark"] .vcl-urgent b { color: #f08a7c; }
+.vcl-acts { display: flex; flex-direction: column; gap: 8px; }
+.vcl-act { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; border-radius: 14px; font-size: 15px; font-weight: 800; background: var(--vc-tile-mint); color: var(--vc-ink); }
+.vcl-sos { background: rgba(198, 40, 40, 0.12); color: #b3261e; }
+.vita-root[data-theme="dark"] .vcl-sos { color: #f08a7c; }
+.vcl-note { margin: 0; font-size: 12.5px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.65); }

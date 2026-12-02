@@ -74,7 +74,7 @@ export function CareFocus({ rawConditions, push, style }: { rawConditions: unkno
         </ul>
         <p className="vcf-note">{t("focus_meds_note")}</p>
       </details>
-      <button type="button" className="vita-tap vcf-link" onClick={() => push("/learn")}>
+      <button type="button" className="vita-tap vcf-link" onClick={() => push("/learn/conditions")}>
         {t("focus_learn")} <ArrowRight3 size={16} color="currentColor" />
       </button>
 
