@@ -283,11 +283,11 @@ export function RecipeCard({ r }: { r: Recipe }) {
       <div className="ac-recipe-grid">
         <div>
           <h4>{T.ingredients}</h4>
-          <ul>{r.ing.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          <ul>{r.ing.filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}</ul>
         </div>
         <div>
           <h4>{T.steps}</h4>
-          <ol>{r.steps.map((x, i) => <li key={i}>{x}</li>)}</ol>
+          <ol>{r.steps.filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}</ol>
         </div>
       </div>
       <div className="ac-example"><b>{T.onYourPlate}</b><p>{r.plate}</p></div>
