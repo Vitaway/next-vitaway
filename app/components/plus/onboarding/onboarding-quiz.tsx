@@ -70,7 +70,7 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-const ART_FOR: Record<Question["id"], string> = { chronic: "conditions.png", goals: "goals.png", sex: "about.png" };
+const ART_FOR: Record<Question["id"], string> = { chronic: "conditions.webp", goals: "goals.png", sex: "about.webp" };
 
 function ageFrom(birth: Date): number {
   const today = new Date();
@@ -271,7 +271,7 @@ export default function OnboardingQuiz() {
   const stepSubtitleKey = onQuestion ? current.subtitle : onMeasurements ? "onboarding_body_subtitle" : onGoal ? "plan_goal_subtitle" : onTime ? "plan_time_subtitle" : onStreak ? "plan_streak_subtitle" : "plan_ready_subtitle";
 
   // Phones: unchanged. From 768px the column becomes a card; from 1024px the step's art moves to a brand panel.
-  const shell = (body: React.ReactNode, footer: React.ReactNode, art = "intro.png") => (
+  const shell = (body: React.ReactNode, footer: React.ReactNode, art = "intro.webp") => (
     <div className="vita-page vita-wide vita-fullbleed" style={{ position: "relative", height: "100dvh", minHeight: "100dvh" }}>
       <BubbleBackdrop />
       <AuthBrandPanel image={art} title={t("onboarding_intro_title")} body={t("onboarding_intro_body")} />
@@ -288,7 +288,7 @@ export default function OnboardingQuiz() {
     const steps = [t("onboarding_intro_conditions"), t("onboarding_intro_goals"), t("onboarding_intro_about")];
     return shell(
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        <Art image="intro.png" />
+        <Art image="intro.webp" />
         <div style={{ height: 8 }} />
         <p style={{ margin: 0, textAlign: "center", fontSize: 15, fontWeight: 700, color: "var(--vc-action)" }}>{t("onboarding_intro_time")}</p>
         <h1 style={{ margin: "12px 0 0", textAlign: "center", fontSize: 32, fontWeight: 800, lineHeight: 1.12, letterSpacing: -0.7, color: "var(--vc-navy)" }}>{t("onboarding_intro_title")}</h1>

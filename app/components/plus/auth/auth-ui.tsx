@@ -13,7 +13,7 @@ const navyA = (a: number) => `rgba(var(--vc-navy-rgb),${a})`;
  * Brand side of the wide (>=1024px) auth layout: logo, onboarding art, headline and a short line.
  * Hidden by CSS on phones and tablets, so the phone layout is unchanged.
  */
-export function AuthBrandPanel({ image = "intro.png", title, body }: { image?: string; title?: string; body?: string }) {
+export function AuthBrandPanel({ image = "intro.webp", title, body }: { image?: string; title?: string; body?: string }) {
   const t = useT();
   return (
     <aside className="vita-auth-brand" aria-hidden>

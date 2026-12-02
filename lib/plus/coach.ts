@@ -84,7 +84,7 @@ async function keep(payload: LoginPayload): Promise<CoachSession> {
     await request("/auth/logout", { method: "POST", token: payload.token }).catch(() => undefined);
     const role = String(payload.user.role ?? "").replace(/_/g, " ").trim();
     throw new APIError(
-      `This sign-in is for coaches${role ? `, and this account is ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}` : ""}. Sign in to the Vitaway care console instead: care.vitaway.org. If this account should be a coach, ask an admin to change its role.`,
+      `This sign-in is for coaches and nutritionists${role ? `, and this account is ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}` : ""}. Sign in to the Vitaway care console instead: care.vitaway.org. If this account should be a coach or nutritionist, ask an admin to change its role.`,
       403,
     );
   }

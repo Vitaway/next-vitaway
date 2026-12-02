@@ -6,6 +6,8 @@ test("only coaches may use the coach side", () => {
   assert.equal(isCoachUser({ role: "coach" }), true);
   assert.equal(isCoachUser({ role: "professional", roles: ["coach"] }), true);
   assert.equal(isCoachUser({ role: "health_coach" }), true);
+  assert.equal(isCoachUser({ role: "nutritionist" }), true);
+  assert.equal(isCoachUser({ role: "registered_nurse" }), false);
   assert.equal(isCoachUser({ role: "consumer", roles: ["client"] }), false);
   assert.equal(isCoachUser({ role: "front_desk", roles: ["front_desk"] }), false);
   assert.equal(isCoachUser({}), false);
