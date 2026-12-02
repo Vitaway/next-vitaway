@@ -32,7 +32,7 @@ import { dailyQuestionKey, homeSections, metricCardLayout, pick, readingPrompts,
 import { DotSpinner, Photo, SectionHead } from "../ui/vita";
 import { ILLU_TINT, Illu } from "../ui/vita-icons";
 import { PaidBanner } from "../plans/paid-banner";
-import { CareFocus } from "./care-focus";
+import { CareFocusTeaser } from "./care-focus";
 
 const ARROW = <ArrowRight3 size={22} color="rgba(var(--vc-navy-rgb),0.35)" />;
 
@@ -778,7 +778,7 @@ export default function HomeScreen() {
           </div>
         ) : null}
         <PaidBanner onChoose={() => push("/programmes")} style={{ order: -4, marginBottom: 14, gridColumn: "1 / -1" }} />
-        <CareFocus rawConditions={user?.chronic_conditions} push={push} style={{ order: -3, marginBottom: 14, gridColumn: "1 / -1" }} />
+        <CareFocusTeaser rawConditions={user?.chronic_conditions} userId={user?.id} push={push} style={{ order: -3, marginBottom: 14, gridColumn: "1 / -1" }} />
         <div className="vita-home-main">{sectionNodes.filter((n) => !n.rail).map((n) => n.node)}</div>
         <aside className="vita-home-rail" aria-label={t("home_side_panel")}>
           <button type="button" className="vita-tap vh-sos" data-testid="home-emergency-card" onClick={() => push("/emergency")} style={{ order: -2 }}>

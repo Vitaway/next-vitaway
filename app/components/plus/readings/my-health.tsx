@@ -7,7 +7,8 @@ import { useLanguage, useT } from "@/lib/plus/i18n";
 import { mobileRequest } from "@/lib/plus/client/api";
 import { invalidate } from "@/lib/plus/client/use-resource";
 import { bandFor, useAlertRanges } from "@/lib/plus/client/alert-ranges";
-import { useMetrics } from "@/lib/plus/client/data";
+import { useMe, useMetrics } from "@/lib/plus/client/data";
+import { ConditionsRow } from "../screens/care-focus";
 import { latestByType, parseStamp, type HealthMetric } from "@/lib/plus/health";
 import { currentWeek, hasMetricReading } from "@/lib/plus/metric-series";
 import { fmtListTime } from "@/lib/plus/format";
@@ -108,7 +109,8 @@ const TITLE: Record<ReadingType, string> = { glucose: "hm_glucose", bp: "hm_bloo
 
 function Screen() {
   const t = useT();
-  const { replace } = usePlusPaths();
+  const { replace, push } = usePlusPaths();
+  const me = useMe();
   const params = useSearchParams();
   const openLog = useOpenQuickLog();
   const { metrics, trendMetrics, loading } = useMetrics();
@@ -174,6 +176,7 @@ function Screen() {
         <CenterSpinner />
       ) : (
         <div role="tabpanel">
+          <ConditionsRow rawConditions={me.user?.chronic_conditions} push={push} />
           <section className="vita-mh-section" aria-label={t("metric_section_title")}>
             <h2 className="vita-mh-title">{t("metric_section_title")}</h2>
             <div className="vita-mc-grid">

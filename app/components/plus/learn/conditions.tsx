@@ -6,6 +6,7 @@ import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useMe } from "@/lib/plus/client/data";
 import { CONDITION_LABEL_KEY, parseConditions } from "@/lib/plus/conditions";
 import { AppBar, CenterSpinner, EmptyState, Page } from "../ui/vita";
+import { ConditionChips, FocusActions, ReviewBlock } from "../screens/care-focus";
 
 /**
  * "Living with your conditions": a short plain-language page for each condition the member ticked at sign-up.
@@ -27,6 +28,8 @@ export function ConditionsScreen() {
         ) : (
           <>
             <p className="vcl-sub">{t("cond_learn_sub")}</p>
+            <ConditionChips keys={keys} />
+            <FocusActions keys={keys} push={push} />
             {keys.map((key) => (
               <section key={key} className="vcl-card" data-testid={`cond-${key}`}>
                 <h2>{t(CONDITION_LABEL_KEY[key])}</h2>
@@ -43,6 +46,7 @@ export function ConditionsScreen() {
                 </div>
               </section>
             ))}
+            <ReviewBlock keys={keys} push={push} />
             <div className="vcl-acts">
               <button type="button" className="vita-tap vcl-act" onClick={() => push("/learn/library?f=recipes")}>
                 {t("cond_recipes")} <ArrowRight3 size={16} color="currentColor" />

@@ -2106,8 +2106,8 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vh-subwrap { margin-top: 10px; }
 .vita-root .vh-subwrap > button { border-radius: 16px !important; }
 /* Care focus: the conditions the member ticked at sign-up */
-.vita-root .vcf { background: var(--vc-tile-mint); border-radius: 18px; padding: 16px; color: var(--vc-ink); }
-.vcf-title { margin: 0; font-size: 17px; font-weight: 800; }
+.vita-root .vcf { position: relative; background: var(--vc-tile-mint); border-radius: 18px; padding: 16px; color: var(--vc-ink); }
+.vcf-title { margin: 0; padding-right: 36px; font-size: 17px; font-weight: 800; }
 .vcf-sub { margin: 2px 0 10px; font-size: 13px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.6); }
 .vcf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .vcf-chips li { background: var(--vc-surface); color: var(--vc-ink); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
@@ -2936,3 +2936,10 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vcl-sos { background: rgba(198, 40, 40, 0.12); color: #b3261e; }
 .vita-root[data-theme="dark"] .vcl-sos { color: #f08a7c; }
 .vcl-note { margin: 0; font-size: 12.5px; font-weight: 600; color: rgba(var(--vc-navy-rgb), 0.65); }
+
+.vcf-close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--vc-ink); opacity: 0.7; }
+.vcf-row { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--vc-tile-mint); color: var(--vc-ink); border-radius: 16px; padding: 14px 16px; min-height: 56px; }
+.vcf-row-tx { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.vcf-row-tx b { font-size: 15px; font-weight: 800; }
+.vcf-row-tx small { font-size: 13px; font-weight: 600; opacity: 0.7; }
+.vcl .vcf-acts { margin-top: 2px; }

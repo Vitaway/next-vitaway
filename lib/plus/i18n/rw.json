@@ -1894,5 +1894,7 @@
  "cond_heart_h1": "Ujye ku gihe ku bitaro ufate imiti y'umutima nk'uko wayandikiwe.",
  "cond_heart_h2": "Gabanya umunyu n'ibikaranze, urye imboga n'imbuto nyinshi.",
  "cond_heart_h3": "Kora imyitozo ku rugero itsinda rikwitaho rikugira inama, kandi ntunywe itabi.",
- "cond_heart_urgent": "Ufite ububabare cyangwa uburemere mu gituza, guhumeka bikugoye, guta ubwenge, cyangwa umutima utera cyane cyangwa utaringaniye."
+ "cond_heart_urgent": "Ufite ububabare cyangwa uburemere mu gituza, guhumeka bikugoye, guta ubwenge, cyangwa umutima utera cyane cyangwa utaringaniye.",
+ "focus_open": "Fungura uko tuzakwitaho",
+ "focus_close": "Funga"
 }

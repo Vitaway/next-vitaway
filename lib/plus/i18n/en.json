@@ -1891,5 +1891,7 @@
  "cond_heart_h1": "Keep your appointments and take your heart medicines exactly as prescribed.",
  "cond_heart_h2": "Eat less salt and fried food, and more vegetables and fruit.",
  "cond_heart_h3": "Stay active at the level your care team recommends, and do not smoke.",
- "cond_heart_urgent": "You have chest pain or pressure, trouble breathing, fainting, or a racing or very uneven heartbeat."
+ "cond_heart_urgent": "You have chest pain or pressure, trouble breathing, fainting, or a racing or very uneven heartbeat.",
+ "focus_open": "Open your care focus",
+ "focus_close": "Close"
 }
