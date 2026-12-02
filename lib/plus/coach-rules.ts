@@ -13,3 +13,10 @@ export const COACH_IDLE_MS = 15 * 60 * 1000;
 export function isCoachIdle(lastActive: number, now: number): boolean {
   return !Number.isFinite(lastActive) || now - lastActive >= COACH_IDLE_MS;
 }
+
+export type CareKind = "nutritionist" | "coach";
+
+/** Which care side a person sees. Sessions saved before roles were kept count as coach. */
+export function careKind(role?: string | null): CareKind {
+  return role === "nutritionist" ? "nutritionist" : "coach";
+}

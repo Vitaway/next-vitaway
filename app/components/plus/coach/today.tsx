@@ -1,57 +1,60 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { coachGet } from "@/lib/plus/coach";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { AppBar, Card, CenterSpinner, EmptyState, ErrorState, Page, Scroll, SectionHead } from "../ui/vita";
 import CoachBell from "./bell";
 import { useCoach } from "./frame";
+import { useLive } from "./use-live";
 
 type Today = {
   assigned_clients: number;
-  summary: { open_items: number; support_needed: number; meal_photos_to_check: number; calls_today: number };
-  items: Array<{ key: string; title: string; rule: string; reason?: string; bucket_label: string; client: { name: string } }>;
+  summary: { open_items: number; support_needed: number; meal_photos_to_check: number; calls_today: number; readings_to_check: number; unread_messages: number };
+  items: Array<{ key: string; kind: string; title: string; rule: string; reason?: string; bucket_label: string; client: { account_id: number; name: string } }>;
 };
 
 export default function CoachToday() {
   const coach = useCoach();
-  const { replace } = usePlusPaths();
-  const [data, setData] = useState<Today | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setData(await coachGet<Today>("/ehr/today"));
-    } catch (err) {
-      if ((err as { statusCode?: number }).statusCode === 401) replace("/coach/signin");
-      else setError(err instanceof Error ? err.message : "Could not load today.");
-    }
-  }, [replace]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { push } = usePlusPaths();
+  const { data, error, load } = useLive<Today>("/ehr/today", 30_000);
+  const nutritionist = coach.kind === "nutritionist";
+  const s = data?.summary;
+  // Each role starts with its own work: plates and readings for nutritionists, people and messages for coaches.
+  const tiles: Array<[number | undefined, string, string]> = nutritionist
+    ? [
+        [s?.meal_photos_to_check, "Meals to check", "/coach/meals"],
+        [s?.readings_to_check, "Readings to check", "/coach/clients"],
+        [s?.unread_messages, "Unread messages", "/coach/inbox"],
+        [s?.calls_today, "Calls today", "/coach/clients"],
+      ]
+    : [
+        [s?.support_needed, "Support needed", "/coach/clients"],
+        [s?.unread_messages, "Unread messages", "/coach/inbox"],
+        [s?.calls_today, "Calls today", "/coach/clients"],
+        [s?.meal_photos_to_check, "Meals to check", "/coach/meals"],
+      ];
 
   return (
     <Page>
       <AppBar title="Today" back={false} actions={<CoachBell />} />
       <Scroll dock>
         <p className="coach-hello">Hello {coach.name.split(/\s+/)[0]}</p>
-        {error ? <ErrorState message={error} onRetry={load} /> : null}
+        <p className="coach-note" style={{ margin: "-8px 0 12px" }}>{nutritionist ? "Nutritionist" : "Coach"}</p>
+        {error && !data ? <ErrorState message={error} onRetry={load} /> : null}
         {!data && !error ? <CenterSpinner label="Loading today" /> : null}
         {data ? (
           <>
             <div className="coach-tiles">
-              <div><b>{data.summary.open_items}</b><span>Open items</span></div>
-              <div><b>{data.summary.support_needed}</b><span>Support needed</span></div>
-              <div><b>{data.summary.meal_photos_to_check}</b><span>Meals to check</span></div>
-              <div><b>{data.summary.calls_today}</b><span>Calls today</span></div>
+              {tiles.map(([count, label, to]) => (
+                <button key={label} type="button" onClick={() => push(to)}>
+                  <b>{count ?? 0}</b>
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
-            <SectionHead title={`Your clients · ${data.assigned_clients}`} />
+            <SectionHead title={`Needs you · ${data.assigned_clients} client${data.assigned_clients === 1 ? "" : "s"}`} />
             {data.items.length === 0 ? <EmptyState compact title="Nothing waiting" subtitle="Clients who need you will show here." /> : null}
             {data.items.map((item) => (
-              <Card key={item.key} padding={14} style={{ marginBottom: 10 }}>
+              <Card key={item.key} padding={14} style={{ marginBottom: 10 }} onClick={() => push(item.kind === "meal_photos_waiting" ? "/coach/meals" : `/coach/clients/${item.client.account_id}`)}>
                 <div className="coach-row">
                   <strong>{item.client.name}</strong>
                   <span className="coach-pill">{item.bucket_label}</span>

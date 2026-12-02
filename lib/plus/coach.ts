@@ -4,7 +4,7 @@
  */
 import { APIError } from "@/lib/api/client";
 import { apiBase } from "./auth-api";
-import { isCoachIdle, isCoachUser } from "./coach-rules";
+import { careKind, isCoachIdle, isCoachUser, type CareKind } from "./coach-rules";
 
 const KEY = "vitaway.plus.coach";
 
@@ -13,6 +13,7 @@ export type CoachSession = {
   name: string;
   email: string;
   lastActive: number;
+  kind?: CareKind;
 };
 
 type LoginPayload = {
@@ -91,6 +92,7 @@ async function keep(payload: LoginPayload): Promise<CoachSession> {
   const session: CoachSession = {
     token: payload.token,
     name: payload.user.displayName?.trim() || "Coach",
+    kind: careKind(isCoachUser({ role: payload.user.role }) ? payload.user.role : payload.user.roles?.find((r) => r === "nutritionist")),
     email: payload.user.email ?? "",
     lastActive: Date.now(),
   };
@@ -133,4 +135,13 @@ export function coachGet<T>(path: string): Promise<T> {
 
 export function coachSend<T>(path: string, body: unknown = {}, method = "POST"): Promise<T> {
   return signedIn<T>(path, { method, body });
+}
+
+/** A private file (meal photo), fetched with the staff token and never from a public link. */
+export async function coachBlob(path: string): Promise<Blob> {
+  const session = loadCoachSession();
+  if (!session) throw new APIError("Please sign in again.", 401);
+  const response = await fetch(`${apiBase()}/api/v1${path}`, { headers: { Authorization: `Bearer ${session.token}` }, credentials: "omit", cache: "no-store" });
+  if (!response.ok) throw new APIError("Could not load the photo.", response.status);
+  return response.blob();
 }

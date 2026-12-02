@@ -6,7 +6,7 @@ import { usePlusPaths } from "@/lib/plus/plus-paths";
 import PlusLoading from "../plus-loading";
 import { cx } from "../ui/vita";
 import { Profile } from "@/lib/plus/icons";
-import { NavCare, NavHealth, NavHome } from "../ui/vita-icons";
+import { NavCare, NavHealth, NavHome, NavNutrition } from "../ui/vita-icons";
 import { useAppPath } from "../shell/dock";
 
 const CoachContext = createContext<CoachSession | null>(null);
@@ -17,12 +17,14 @@ export function useCoach(): CoachSession {
   return session;
 }
 
-const TABS = [
-  { path: "/coach", label: "Today", Icon: NavHome },
+const TODAY = { path: "/coach", label: "Today", Icon: NavHome };
+const REST = [
   { path: "/coach/inbox", label: "Inbox", Icon: NavCare },
   { path: "/coach/clients", label: "Clients", Icon: NavHealth },
   { path: "/coach/account", label: "Account", Icon: Profile },
 ];
+/** Nutritionists get a Meals tab for photo checks; coaches reach meals from Today. */
+const TABS = { nutritionist: [TODAY, { path: "/coach/meals", label: "Meals", Icon: NavNutrition }, ...REST], coach: [TODAY, ...REST] };
 
 /** Signed-in coach frame: sends visitors to the coach sign-in, ends an unused session, shows the coach tabs. */
 export default function CoachFrame({ children }: { children: React.ReactNode }) {
@@ -65,7 +67,7 @@ export default function CoachFrame({ children }: { children: React.ReactNode }) 
         {/^\/coach\/inbox\/./.test(path) ? null : (
         <nav className="vita-dock-wrap" aria-label="Coach">
           <div className="vita-dock">
-            {TABS.map(({ path: tab, label, Icon }) => {
+            {TABS[session.kind ?? "coach"].map(({ path: tab, label, Icon }) => {
               const on = tab === "/coach" ? path === tab : path.startsWith(tab);
               return (
                 <button key={tab} type="button" className={cx("vita-dock-item", on && "on")} aria-current={on ? "page" : undefined} onClick={() => push(tab)}>
