@@ -1908,5 +1908,10 @@
  "mr_add_hint": "Hari icyo ubonye kibuze ku isahani yawe? Cyongeremo.",
  "log_tap_to_type": "Kanda ku mubare ubyandike ukoresheje clavier ya telefone yawe.",
  "mr_no_figures": "Nta mibare turabona",
- "mr_edited_by_you": "Wahinduwe nawe"
+ "mr_edited_by_you": "Wahinduwe nawe",
+ "path_lesson_of": "Isomo rya {n} kuri {total}",
+ "path_next_lesson": "Isomo rikurikira",
+ "path_back_learn": "Subira ku Rubuga rwo Kwiga",
+ "path_skip": "Simbukira ku isomo rikurikira",
+ "path_this_week": "Muri iki cyumweru"
 }

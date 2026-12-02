@@ -34,7 +34,7 @@ export type AcademyHome = {
   library_count: number;
 };
 
-export type LibraryCourse = { id: string; kind: "programme" | "briefs" | "recipes"; title: string; short: string; programme_code: string | null; live_items: number; first_item: string | null };
+export type LibraryCourse = { id: string; kind: "programme" | "briefs" | "recipes"; title: string; short: string; programme_code: string | null; live_items: number; done_items?: number; first_item: string | null };
 
 export type MenuItem = { id: string; type: string; title: string; live: boolean; pages: number; done: boolean; started: boolean; last_page: number; workbook?: "none" | "complete" | "replied" };
 export type MenuSection = { id: string; title: string; week: number | null; open: boolean; opens_on: string | null; items: MenuItem[] };
