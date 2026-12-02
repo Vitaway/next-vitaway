@@ -3020,3 +3020,7 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .mrx-changes { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--vc-line); }
 .mrx-changes b { font-size: 13px; font-weight: 800; color: var(--vc-chip-orange-ink); }
 .mrx-changes p { margin: 4px 0 0; font-size: 13px; color: var(--vc-body); }
+
+/* Plan list: the pay button sits in the card */
+.vita-plan-pay { margin-top: 12px; width: 100%; min-height: 46px; border: 0; border-radius: 12px; background: #e8663a; color: #fff; font-size: 15px; font-weight: 800; }
+.vita-plan-pay:disabled { opacity: 0.55; }
