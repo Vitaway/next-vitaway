@@ -2976,3 +2976,32 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
   .vita-keypad, .vita-type-hint { display: none !important; }
   .vita-tap-hint { display: block; }
 }
+
+/* Meal review: AI-estimated foods and the meal total */
+.mrx-item { margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--vc-surface); border: 1px solid rgba(var(--vc-navy-rgb), 0.08); box-shadow: var(--vc-card-shadow); }
+.mrx-item.unsure { background: var(--vc-tile-peach); border-color: rgba(232, 102, 58, 0.5); }
+.mrx-top { display: flex; align-items: flex-start; gap: 12px; }
+.mrx-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; background: transparent; border: 0; padding: 0; color: var(--vc-ink); }
+.mrx-name b { font-size: 16px; font-weight: 800; line-height: 1.25; }
+.mrx-name small { font-size: 13px; color: var(--vc-muted); }
+.mrx-name span { font-size: 13px; font-weight: 600; color: var(--vc-body); }
+.mrx-kcal { padding: 5px 11px; border-radius: 999px; background: var(--vc-tile-mint); color: var(--vc-teal-ink); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.mrx-kcal.none { background: rgba(var(--vc-navy-rgb), 0.07); color: var(--vc-muted); font-weight: 700; }
+.mrx-rings { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.mrx-rings li { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.mrx-rings b { margin-top: 5px; font-size: 12px; font-weight: 800; color: var(--vc-ink); }
+.mrx-ring { position: relative; width: var(--ring, 52px); height: var(--ring, 52px); display: grid; place-items: center; }
+.mrx-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 7; stroke-linecap: round; }
+.mrx-ring .track { stroke: rgba(var(--vc-navy-rgb), 0.12); }
+.mrx-ring > span { font-size: calc(var(--ring, 52px) * 0.3); font-weight: 800; color: var(--vc-ink); line-height: 1; }
+.mrx-ring em { margin-left: 1px; font-style: normal; font-size: 0.62em; color: rgba(var(--vc-navy-rgb), 0.55); }
+.mrx-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.mrx-check { padding: 4px 10px; border-radius: 999px; background: #e8663a; color: #fff; font-size: 12.5px; font-weight: 800; }
+.mrx-act { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 8px; border: 0; background: transparent; color: var(--vc-teal-ink); font-size: 13px; font-weight: 800; }
+.mrx-act.del { color: var(--vc-danger); padding: 0 6px; }
+.mrx-help { margin: 8px 0 0; font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--vc-body); }
+.mrx-total { margin-top: 16px; padding: 16px; border-radius: 20px; background: var(--vc-tile-mint); border: 1px solid rgba(var(--vc-navy-rgb), 0.06); }
+.mrx-total-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.mrx-total-head span { font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--vc-muted); }
+.mrx-total-head b { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; color: var(--vc-teal-ink); }
+.mrx-salt { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--vc-body); }

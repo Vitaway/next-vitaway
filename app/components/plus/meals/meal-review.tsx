@@ -372,6 +372,46 @@ const QUICK_DRINKS = [
   { key: "mf:MF-06-0001-BO", emoji: "🥛", label: "mr_drink_milk" },
 ];
 
+const MACRO_RINGS = [
+  { key: "carbs_g", label: "mr_carbs", color: "#E8A20C" },
+  { key: "protein_g", label: "mr_protein", color: "#1d6f7a" },
+  { key: "fat_g", label: "mr_fat", color: "#7C6BC4" },
+  { key: "fibre_g", label: "mr_fibre", color: "#1D9E75" },
+] as const;
+
+const gramsText = (v: number) => (v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
+
+/** Carbs, protein, fat and fibre as rings. The arc is each one's share of the four, so the plate's make-up reads at a glance. */
+function MacroRings({ n, size }: { n: { carbs_g: number | null; protein_g: number | null; fat_g: number | null; fibre_g: number | null }; size: number }) {
+  const t = useT();
+  const sum = MACRO_RINGS.reduce((a, m) => a + (n[m.key] ?? 0), 0);
+  const r = 30;
+  const len = 2 * Math.PI * r;
+  return (
+    <ul className="mrx-rings" data-testid="macro-rings" style={{ "--ring": `${size}px` } as React.CSSProperties}>
+      {MACRO_RINGS.map((m) => {
+        const v = n[m.key];
+        const share = v != null && sum > 0 ? Math.max(0.04, Math.min(1, v / sum)) : 0;
+        return (
+          <li key={m.key}>
+            <span className="mrx-ring">
+              <svg viewBox="0 0 72 72" aria-hidden>
+                <circle cx="36" cy="36" r={r} className="track" style={v == null ? { strokeDasharray: "3 6" } : { stroke: m.color, opacity: 0.2 }} />
+                {share > 0 && v ? <circle cx="36" cy="36" r={r} stroke={m.color} strokeDasharray={`${share * len} ${len}`} transform="rotate(-90 36 36)" /> : null}
+              </svg>
+              <span>
+                {v == null ? "—" : gramsText(v)}
+                {v != null ? <em>g</em> : null}
+              </span>
+            </span>
+            <b>{t(m.label)}</b>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function MealReviewItems({
   items,
   setItems,
@@ -410,55 +450,51 @@ export function MealReviewItems({
         const name = language === "rw" && item.name_rw ? item.name_rw : item.name;
         const other = language === "rw" ? item.name : item.name_rw;
         return (
-          <div
-            key={item.uid}
-            data-testid="review-item"
-            data-unsure={unsure ? "1" : "0"}
-            style={{
-              marginTop: 10,
-              padding: 12,
-              borderRadius: 14,
-              background: unsure ? "var(--vc-tile-peach)" : "var(--vc-surface)",
-              border: `1.4px ${item.verified && !unsure ? "solid" : "dashed"} ${unsure ? "var(--vc-chip-orange-ink)" : "var(--vc-line)"}`,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-              <FoodArt group={item.group_code} image={item.image_url} size={40} />
-              <button type="button" onClick={() => setEditing(item.uid)} style={{ flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", padding: 0 }}>
-                <span style={{ display: "block", fontSize: 15, fontWeight: 800, color: "var(--vc-ink)" }}>{name}</span>
-                {other && other !== name ? <span style={{ display: "block", fontSize: 13, color: "var(--vc-muted)" }}>{other}</span> : null}
-                <span style={{ display: "block", marginTop: 4, fontSize: 13, color: "var(--vc-body)" }}>
+          <div key={item.uid} data-testid="review-item" data-unsure={unsure ? "1" : "0"} className={`mrx-item${unsure ? " unsure" : ""}`}>
+            <div className="mrx-top">
+              <FoodArt group={item.group_code} image={item.image_url} size={46} />
+              <button type="button" className="mrx-name" onClick={() => setEditing(item.uid)}>
+                <b>{name}</b>
+                {other && other !== name ? <small>{other}</small> : null}
+                <span>
                   {portionText(item, language)}
                   {item.preparation ? ` · ${t(`mr_prep_${item.preparation}`)}` : ""}
                 </span>
               </button>
-              <span style={{ fontSize: 14, fontWeight: 800, color: "var(--vc-teal-ink)", whiteSpace: "nowrap" }}>{n.kcal != null ? `~${n.kcal} kcal` : "—"}</span>
+              <span className={`mrx-kcal${n.kcal == null ? " none" : ""}`}>{n.kcal != null ? `~${n.kcal} kcal` : t("mr_no_figures")}</span>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 8 }}>
+            <MacroRings n={n} size={50} />
+            <div className="mrx-foot">
               {unsure ? (
-                <span data-testid="please-check" style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-chip-orange-ink)", border: "1.4px dashed var(--vc-chip-orange-ink)", borderRadius: 999, padding: "3px 9px" }}>
+                <span data-testid="please-check" className="mrx-check">
                   {t("mr_please_check")} · {t("mr_sure", { pct: Math.round((item.confidence ?? 0) * 100) })}
                 </span>
               ) : null}
               <TrustBadge label={item.label} />
               <span style={{ flex: 1 }} />
-              <button type="button" onClick={() => setEditing(item.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "none", background: "transparent", color: "var(--vc-teal-ink)", fontWeight: 700, fontSize: 13, padding: "6px 4px" }}>
+              <button type="button" className="mrx-act" onClick={() => setEditing(item.uid)}>
                 <Edit2 size={14} color="currentColor" /> {t("mr_change")}
               </button>
-              <button
-                type="button"
-                aria-label={t("mr_remove", { name })}
-                onClick={() => setItems(items.filter((i) => i.uid !== item.uid))}
-                style={{ display: "inline-flex", alignItems: "center", border: "none", background: "transparent", color: "var(--vc-danger)", padding: "6px 4px" }}
-              >
+              <button type="button" className="mrx-act del" aria-label={t("mr_remove", { name })} onClick={() => setItems(items.filter((i) => i.uid !== item.uid))}>
                 <Trash size={16} color="currentColor" />
               </button>
             </div>
-            {unsure ? <div style={{ marginTop: 6, fontSize: 13, color: "var(--vc-body)" }}>{t("mr_please_check_help")}</div> : null}
-            {!unsure && item.label === "provisional" ? <div style={{ marginTop: 6, fontSize: 13, color: "var(--vc-muted)" }}>{t("mr_provisional_help")}</div> : null}
+            {unsure ? <p className="mrx-help">{t("mr_please_check_help")}</p> : null}
+            {!unsure && item.label === "provisional" ? <p className="mrx-help">{t("mr_provisional_help")}</p> : null}
           </div>
         );
       })}
+      <div style={{ marginTop: 14 }}>
+        {items.length ? <p style={{ margin: "0 0 6px", fontSize: 13.5, fontWeight: 600, color: "var(--vc-muted)" }}>{t("mr_add_hint")}</p> : null}
+        <button
+          type="button"
+          data-testid="add-food"
+          onClick={() => setAdding(true)}
+          style={{ width: "100%", minHeight: 50, borderRadius: 14, border: "1.6px solid var(--vc-teal-ink)", background: "var(--vc-tile-mint)", color: "var(--vc-teal-ink)", fontWeight: 800, fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+        >
+          <Add size={20} color="currentColor" /> {items.length ? t("mr_add_more") : t("mr_add_food")}
+        </button>
+      </div>
       <div data-testid="quick-drinks" style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: "var(--vc-muted)" }}>{t("mr_quick_drinks")}</span>
         {QUICK_DRINKS.map((d) => (
@@ -467,26 +503,19 @@ export function MealReviewItems({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        data-testid="add-food"
-        onClick={() => setAdding(true)}
-        style={{ marginTop: 12, width: "100%", minHeight: 46, borderRadius: 14, border: "1.4px dashed var(--vc-teal-ink)", background: "transparent", color: "var(--vc-teal-ink)", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-      >
-        <Add size={18} color="currentColor" /> {t("mr_add_food")}
-      </button>
       {items.length ? (
-        <div data-testid="meal-totals" style={{ marginTop: 14, padding: 14, borderRadius: 14, background: "var(--vc-tile-mint)", border: "1.4px dashed var(--vc-teal-ink)" }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-muted)", textTransform: "uppercase", letterSpacing: 0.4 }}>{t("mr_totals")}</div>
-          <div style={{ marginTop: 4, fontSize: 26, fontWeight: 800, color: "var(--vc-teal-ink)" }}>{totals.kcal != null ? `~${totals.kcal} kcal` : "—"}</div>
-          <div className="vfp-totals">
-            <span>{t("mr_protein")} <b>~{totals.protein_g ?? "—"} g</b></span>
-            <span>{t("mr_carbs")} <b>~{totals.carbs_g ?? "—"} g</b></span>
-            <span>{t("mr_fat")} <b>~{totals.fat_g ?? "—"} g</b></span>
-            <span>{t("mr_fibre")} <b>~{totals.fibre_g ?? "—"} g</b></span>
-            {totals.salt_g != null ? <span>{t("mr_salt")} <b>~{totals.salt_g} g</b></span> : null}
+        <div data-testid="meal-totals" className="mrx-total">
+          <div className="mrx-total-head">
+            <span>{t("mr_totals")}</span>
+            <b>{totals.kcal != null ? `~${totals.kcal} kcal` : "—"}</b>
           </div>
-          {totals.partial ? <div style={{ marginTop: 6, fontSize: 13, color: "var(--vc-muted)" }}>{t("mr_partial")}</div> : null}
+          <MacroRings n={totals} size={64} />
+          {totals.salt_g != null ? (
+            <p className="mrx-salt">
+              {t("mr_salt")} <b>~{totals.salt_g} g</b>
+            </p>
+          ) : null}
+          {totals.partial ? <p className="mrx-help">{t("mr_partial")}</p> : null}
         </div>
       ) : null}
       <PortionSheet item={editItem} onChange={update} onClose={() => setEditing(null)} />
