@@ -7,6 +7,7 @@
  * 24 Nov 2026: the picker runs on the MiraFood master food database: the member's usual foods, the core Rwandan
  * foods by group, search in four languages, household portions with a hint of where each weight comes from.
  */
+import type { MealPhoto } from "@/lib/plus/meal-photos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Add, Edit2, SearchNormal1, Trash } from "@/lib/plus/icons";
 import { mediaUrl } from "@/lib/plus/client/api";
@@ -409,6 +410,47 @@ function MacroRings({ n, size }: { n: { carbs_g: number | null; protein_g: numbe
         );
       })}
     </ul>
+  );
+}
+
+/** A saved meal's foods: a status chip, the meal total as calories and rings, then one tidy row per food. */
+export function MealFoodsCard({ photo, children }: { photo: MealPhoto; children?: React.ReactNode }) {
+  const t = useT();
+  const { language } = useLanguage();
+  const totals = photo.totals;
+  const checked = photo.status === "reviewed";
+  const hasMacros = Boolean(totals && [totals.carbs_g, totals.protein_g, totals.fat_g, totals.fibre_g].some((v) => v != null));
+  return (
+    <section data-testid="meal-foods" className="mrx-saved">
+      <div className="mrx-saved-head">
+        <h3>{t("mr_foods_title")}</h3>
+        <span className={`mrx-chip${checked ? " ok" : ""}`}>{checked ? t("mr_checked_foods") : t("mr_estimate_waiting")}</span>
+      </div>
+      {totals?.kcal != null ? (
+        <div className="mrx-saved-kcal">
+          <b>~{totals.kcal}</b> kcal
+        </div>
+      ) : null}
+      {hasMacros && totals ? <MacroRings n={{ carbs_g: totals.carbs_g, protein_g: totals.protein_g, fat_g: totals.fat_g, fibre_g: totals.fibre_g ?? null }} size={58} /> : null}
+      <ul className="mrx-foodlist">
+        {photo.foods.map((food, i) => {
+          const detail = [food.portion && food.portion !== `${food.grams} g` ? food.portion : null, food.grams != null ? `${food.grams} g` : null].filter(Boolean).join(" · ");
+          const tags = [food.coach_changed ? t("mr_coach_changed") : null, food.member_changed ? t("mr_edited_by_you") : null, !food.verified ? t("mr_unverified") : null].filter(Boolean);
+          return (
+            <li key={i}>
+              <FoodArt group={food.group_code} size={40} />
+              <span className="tx">
+                <b>{language === "rw" && food.name_rw ? food.name_rw : food.name}</b>
+                {detail ? <small>{detail}</small> : null}
+                {tags.length ? <em>{tags.join(" · ")}</em> : null}
+              </span>
+              {food.kcal != null ? <span className="kc">~{food.kcal} kcal</span> : null}
+            </li>
+          );
+        })}
+      </ul>
+      {children}
+    </section>
   );
 }
 

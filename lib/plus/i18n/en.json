@@ -1904,5 +1904,6 @@
  "mr_add_more": "Add another food",
  "mr_add_hint": "Is something missing from your plate? Add it yourself.",
  "log_tap_to_type": "Tap the number to type it with your keyboard.",
- "mr_no_figures": "No figures yet"
+ "mr_no_figures": "No figures yet",
+ "mr_edited_by_you": "Edited by you"
 }

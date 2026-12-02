@@ -394,7 +394,6 @@ export function MealPhotoComposeScreen({ retakeOf }: { retakeOf?: number }) {
 /** One meal photo and any nutritionist feedback — Flutter MealPhotoDetailPage. */
 export function MealPhotoDetailScreen({ id }: { id: number }) {
   const t = useT();
-  const { language } = useLanguage();
   const { push } = usePlusPaths();
   const [photo, setPhoto] = useState<MealPhoto | null>(null);
   const [error, setError] = useState(false);
@@ -450,36 +449,17 @@ export function MealPhotoDetailScreen({ id }: { id: number }) {
           </>
         ) : null}
         {photo.foods.length ? (
-          <div data-testid="meal-foods" style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "var(--vc-surface)", border: `1.4px ${photo.status === "reviewed" ? "solid" : "dashed"} var(--vc-line)` }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <div style={{ flex: 1, fontSize: 13, fontWeight: 800, color: "var(--vc-teal-ink)" }}>{t("mr_foods_title")}</div>
-              {photo.totals?.kcal != null ? <div style={{ fontSize: 15, fontWeight: 800, color: "var(--vc-teal-ink)" }}>~{photo.totals.kcal} kcal</div> : null}
-            </div>
-            {photo.foods.map((food, i) => (
-              <div key={i} style={{ display: "flex", gap: 8, marginTop: 8, fontSize: 14, color: "var(--vc-body)" }}>
-                <span style={{ flex: 1 }}>
-                  <b style={{ color: "var(--vc-ink)" }}>{language === "rw" && food.name_rw ? food.name_rw : food.name}</b>
-                  {food.portion || food.grams != null ? ` · ${[food.portion, food.grams != null ? `${food.grams} g` : null].filter(Boolean).join(" · ")}` : ""}
-                </span>
-                {food.coach_changed ? <span style={{ fontSize: 13, fontWeight: 700, color: "var(--vc-chip-orange-ink)" }}>{t("mr_coach_changed")}</span> : null}
-                {!food.verified ? <span style={{ fontSize: 13, fontWeight: 700, color: "var(--vc-muted)" }}>{t("mr_unverified")}</span> : null}
-              </div>
-            ))}
-            <div style={{ marginTop: 8, fontSize: 13, color: "var(--vc-muted)" }}>{photo.status === "reviewed" ? `${t("mr_estimate_badge")} · ${t("mr_checked_foods")}` : t("mr_estimate_waiting")}</div>
+          <MealFoodsCard photo={photo}>
             {photo.changes.length ? (
-              <div data-testid="meal-changes" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed var(--vc-line)" }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: "var(--vc-chip-orange-ink)" }}>{t("mr_changes_title")}</div>
+              <div data-testid="meal-changes" className="mrx-changes">
+                <b>{t("mr_changes_title")}</b>
                 {photo.changes.map((change, i) => {
                   const line = changeLine(change);
-                  return (
-                    <div key={i} style={{ marginTop: 4, fontSize: 13, color: "var(--vc-body)" }}>
-                      • {t(line.key, line.vars)}
-                    </div>
-                  );
+                  return <p key={i}>• {t(line.key, line.vars)}</p>;
                 })}
               </div>
             ) : null}
-          </div>
+          </MealFoodsCard>
         ) : null}
         {photo.review ? (
           <div style={{ marginTop: 20, padding: 14, borderRadius: 12, background: photo.status === "needs_retake" ? "var(--vc-tile-peach)" : "var(--vc-tile-mint)" }}>

@@ -3005,3 +3005,22 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .mrx-total-head span { font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--vc-muted); }
 .mrx-total-head b { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; color: var(--vc-teal-ink); }
 .mrx-salt { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--vc-body); }
+
+/* Saved meal: foods on this plate */
+.mrx-saved { margin-top: 16px; padding: 16px; border-radius: 20px; background: var(--vc-surface); border: 1px solid rgba(var(--vc-navy-rgb), 0.08); box-shadow: var(--vc-card-shadow); }
+.mrx-saved-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mrx-saved-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--vc-ink); }
+.mrx-chip { padding: 4px 11px; border-radius: 999px; background: var(--vc-tile-peach); color: var(--vc-chip-orange-ink); font-size: 12.5px; font-weight: 800; }
+.mrx-chip.ok { background: var(--vc-tile-mint); color: var(--vc-teal-ink); }
+.mrx-saved-kcal { margin-top: 10px; font-size: 15px; font-weight: 700; color: var(--vc-muted); }
+.mrx-saved-kcal b { font-size: 34px; font-weight: 800; letter-spacing: -0.8px; color: var(--vc-teal-ink); }
+.mrx-foodlist { list-style: none; margin: 14px 0 0; padding: 0; }
+.mrx-foodlist li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid rgba(var(--vc-navy-rgb), 0.07); }
+.mrx-foodlist .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mrx-foodlist b { font-size: 15px; font-weight: 800; color: var(--vc-ink); }
+.mrx-foodlist small { font-size: 13px; font-weight: 600; color: var(--vc-body); }
+.mrx-foodlist em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--vc-muted); }
+.mrx-foodlist .kc { padding: 4px 10px; border-radius: 999px; background: var(--vc-tile-mint); color: var(--vc-teal-ink); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.mrx-changes { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--vc-line); }
+.mrx-changes b { font-size: 13px; font-weight: 800; color: var(--vc-chip-orange-ink); }
+.mrx-changes p { margin: 4px 0 0; font-size: 13px; color: var(--vc-body); }
