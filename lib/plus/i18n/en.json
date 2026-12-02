@@ -1912,5 +1912,10 @@
  "path_skip": "Skip to the next lesson",
  "path_this_week": "In this week",
  "pricing_pay": "Pay {price} RWF",
- "hb_leave_confirm": "You have habit changes that are not saved. Leave without saving?"
+ "hb_leave_confirm": "You have habit changes that are not saved. Leave without saving?",
+ "sms_instead": "No WhatsApp? Send the code by SMS",
+ "sms_instead_sent": "We sent the code by SMS. It can take a minute.",
+ "sms_instead_soon": "Give it a few more seconds, then try again.",
+ "sms_instead_already": "The code was already sent. Check your messages.",
+ "sms_instead_failed": "We could not send the SMS. Try Resend code."
 }

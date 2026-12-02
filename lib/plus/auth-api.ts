@@ -118,6 +118,22 @@ export async function requestPhoneOtp(phone: string): Promise<{ message: string 
   }
 }
 
+/** "No WhatsApp? Send by SMS": the server sends the SMS it had queued behind the WhatsApp code, right now. */
+export async function requestSmsInstead(phone: string): Promise<{ sent: boolean; reason: "sent" | "too_soon" | "nothing_pending" | "sms_failed" }> {
+  try {
+    const response = await axios.post<{ sent?: boolean; reason?: string } | Envelope<{ sent?: boolean; reason?: string }>>(
+      `${apiBase()}/api/v1/auth/otp/sms-instead`,
+      { phone },
+      { headers: { "Content-Type": "application/json", Accept: "application/json" }, timeout: 20_000 },
+    );
+    const data = unwrap(response.data) ?? {};
+    const reason = data.reason === "too_soon" || data.reason === "sms_failed" || data.reason === "sent" ? data.reason : "nothing_pending";
+    return { sent: Boolean(data.sent), reason };
+  } catch (error) {
+    axiosMessage(error, "Could not send the SMS. Please try again.");
+  }
+}
+
 export async function verifyPhoneOtp(phone: string, code: string): Promise<VerifyOtpResult> {
   try {
     const response = await axios.post<SessionPayload | Envelope<SessionPayload>>(

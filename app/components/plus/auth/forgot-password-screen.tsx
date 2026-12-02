@@ -1,5 +1,6 @@
 "use client";
 
+import { SmsInstead } from "./sms-instead";
 import { useEffect, useState } from "react";
 import { Call, Lock, Mobile, Sms } from "@/lib/plus/icons";
 import { MdCheck, MdSend } from "@/lib/plus/icons";
@@ -161,6 +162,7 @@ export default function ForgotPasswordScreen() {
           <CodeField value={code} onChange={setCode} onEnter={() => void verify()} error={codeError} />
           <Gap h={28} />
           <ActionButton full type="submit" label={t("verify")} loading={busy} icon={<MdCheck size={16} />} />
+          {phoneMode ? <SmsInstead phone={sentTo} /> : null}
         </form>
       </AuthScreen>
     );

@@ -1,5 +1,6 @@
 "use client";
 
+import { SmsInstead } from "./sms-instead";
 import { useEffect, useState } from "react";
 import { MdCheck } from "@/lib/plus/icons";
 import { usePlusAuth } from "@/lib/plus/auth-context";
@@ -109,6 +110,7 @@ export default function VerifyCodeScreen() {
           busy={resending}
           disabled={resending || busy || wait > 0}
           onClick={() => void resend()} />
+        {onPhone && session.phone ? <SmsInstead phone={session.phone} /> : null}
         <AuthTextButton label={t("back_to_sign_in")} onClick={() => void goToSignIn()} />
       </form>
     </AuthScreen>

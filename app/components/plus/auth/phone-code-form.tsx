@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { APIError } from "@/lib/api/client";
 import PhoneInput from "@/app/components/inputs/PhoneInput";
+import { SmsInstead } from "./sms-instead";
 import {
   confirmStaffSecondFactor,
   requestPhoneOtp,
@@ -146,6 +147,7 @@ export default function PhoneCodeForm() {
           >
             Resend code
           </button>
+          <SmsInstead phone={phone} />
           <button
             type="button"
             className="w-full text-sm text-[#003E48]/60"
