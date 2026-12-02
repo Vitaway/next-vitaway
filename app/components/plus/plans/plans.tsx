@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight3, Clock, Crown1, ReceiptItem, TickCircle, Warning2 } from "@/lib/plus/icons";
+import { Clock, Crown1, ReceiptItem, TickCircle, Warning2 } from "@/lib/plus/icons";
 import { useT } from "@/lib/plus/i18n";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useBack } from "@/lib/plus/nav";
@@ -135,7 +135,7 @@ function bestValueCode(packs: MembershipPackage[]): string | null {
   return paid.reduce((best, p) => (p.price_rwf / p.duration_days < best.price_rwf / best.duration_days ? p : best)).code;
 }
 
-function PriceCard({ pack, selected, best, onSelect }: { pack: MembershipPackage; selected: boolean; best: boolean; onSelect: () => void }) {
+function PriceCard({ pack, best, label, busy, disabled, onChoose }: { pack: MembershipPackage; best: boolean; label: string; busy: boolean; disabled: boolean; onChoose: () => void }) {
   const t = useT();
   const free = pack.billing === "free";
   const per = free ? t("pricing_free_days", { days: pack.duration_days }) : pack.billing === "monthly" ? t("pricing_per_month") : t("pricing_one_payment", { days: pack.duration_days });
@@ -145,20 +145,7 @@ function PriceCard({ pack, selected, best, onSelect }: { pack: MembershipPackage
     return { key: k, label: t(`incl_${k}`), detail: off || raw.toLowerCase() === "yes" ? "" : raw, off };
   });
   return (
-    <div
-      role="radio"
-      aria-checked={selected}
-      tabIndex={0}
-      className={cx("vita-price-card", selected && "on", best && "best")}
-      data-testid={`package-${pack.code}`}
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
-    >
+    <div className={cx("vita-price-card", best && "best")} data-testid={`package-${pack.code}`}>
       {best ? <span className="vita-price-badge">{t("plans_best_value")}</span> : null}
       <p className="nm">{pack.name}</p>
       <p className="who">{pack.tagline || pack.who_it_is_for}</p>
@@ -167,10 +154,9 @@ function PriceCard({ pack, selected, best, onSelect }: { pack: MembershipPackage
         {free ? null : <span className="cur">RWF</span>}
       </p>
       <p className="per">{per}</p>
-      <span className="pick" aria-hidden>
-        {selected ? <TickCircle size={18} color="currentColor" variant="Bold" /> : null}
-        {selected ? t("pricing_selected") : t("pricing_choose")}
-      </span>
+      <button type="button" className="vita-tap pick" data-testid={`choose-${pack.code}`} disabled={disabled || busy} onClick={onChoose}>
+        {busy ? "…" : label}
+      </button>
       {inclusions.length ? (
         <ul className="feat" aria-label={t("programme_whats_included")}>
           {inclusions.map((item) => (
@@ -195,22 +181,20 @@ function MembershipPlans({ packages }: { packages: MembershipPackage[] }) {
   const { toast } = useFeedback();
   const { user } = useMe();
   const sub = useSubscription();
-  const [selected, setSelected] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [busyCode, setBusyCode] = useState<string | null>(null);
   const ordered = [...packages].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-  const current = ordered[Math.min(selected, Math.max(0, ordered.length - 1))] ?? null;
   const onTrial = care.onTrial || sub.onTrial;
   const trialDays = care.onTrial ? care.daysLeft : sub.daysLeft;
   const best = bestValueCode(ordered);
-  const cta = !current
-    ? t("choose_plan")
-    : current.billing === "free"
+  /** The button on each card: the trial states for the free plan, the price for a paid one. */
+  const labelFor = (pack: MembershipPackage) =>
+    pack.billing === "free"
       ? onTrial
         ? t("home_trial_days_left", { days: `${trialDays}` })
         : sub.canTrial
           ? t("plans_start_trial")
           : t("trial_already_used")
-      : t("plans_continue", { plan: current.name, price: priceLabel(current.price_rwf) });
+      : t("pricing_pay", { price: priceLabel(pack.price_rwf) });
 
   /** The free trial starts with one tap; programme and safety questions come later. */
   const startTrial = async () => {
@@ -253,13 +237,14 @@ function MembershipPlans({ packages }: { packages: MembershipPackage[] }) {
     }
   };
 
-  const choose = async () => {
-    if (!current || busy) return;
-    setBusy(true);
+  /** One tap on a plan opens IremboPay (or starts the free trial). Nothing is chosen until then. */
+  const choose = async (pack: MembershipPackage) => {
+    if (busyCode) return;
+    setBusyCode(pack.code);
     try {
-      await (current.billing === "free" ? startTrial() : pay(current));
+      await (pack.billing === "free" ? startTrial() : pay(pack));
     } finally {
-      setBusy(false);
+      setBusyCode(null);
     }
   };
   return (
@@ -277,13 +262,18 @@ function MembershipPlans({ packages }: { packages: MembershipPackage[] }) {
           <p>{t("plans_legal_note")}</p>
         </div>
         <PaidBanner onChoose={() => push("/programmes")} style={{ marginBottom: 16 }} />
-        <div className="vita-price-grid" role="radiogroup" aria-label={t("plans_elevate_title")}>
-          {ordered.map((pack, i) => (
-            <PriceCard key={pack.code} pack={pack} selected={selected === i} best={pack.code === best} onSelect={() => setSelected(i)} />
+        <div className="vita-price-grid" aria-label={t("plans_elevate_title")}>
+          {ordered.map((pack) => (
+            <PriceCard
+              key={pack.code}
+              pack={pack}
+              best={pack.code === best}
+              label={labelFor(pack)}
+              busy={busyCode === pack.code}
+              disabled={busyCode !== null || (pack.billing === "free" && (onTrial || !sub.canTrial))}
+              onChoose={() => void choose(pack)}
+            />
           ))}
-        </div>
-        <div className="vita-pricing-cta">
-          <ActionButton full label={cta} loading={busy} disabled={busy || (current?.billing === "free" && (onTrial || !sub.canTrial))} icon={<ArrowRight3 size={18} color="currentColor" />} onClick={() => void choose()} />
         </div>
       </div>
     </div>

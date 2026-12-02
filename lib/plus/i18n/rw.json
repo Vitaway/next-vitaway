@@ -1913,5 +1913,6 @@
  "path_next_lesson": "Isomo rikurikira",
  "path_back_learn": "Subira ku Rubuga rwo Kwiga",
  "path_skip": "Simbukira ku isomo rikurikira",
- "path_this_week": "Muri iki cyumweru"
+ "path_this_week": "Muri iki cyumweru",
+ "pricing_pay": "Ishyura {price} RWF"
 }
