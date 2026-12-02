@@ -202,7 +202,7 @@ export default function LogGlucoseScreen() {
           {t("glucose_reading_label")}
         </p>
         <div style={{ marginTop: 4, display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center" }}>
+          <div data-numeric-target style={{ display: "flex", alignItems: "center", cursor: "text" }}>
             <span style={{ fontSize: 56, fontWeight: 800, lineHeight: 1, letterSpacing: -1.5, color: digits ? "var(--vc-ink)" : "rgba(var(--vc-navy-rgb),0.18)" }}>{digits || (isMmol ? "0.0" : "000")}</span>
             <BlinkCursor />
           </div>

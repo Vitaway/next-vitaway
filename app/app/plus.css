@@ -2968,3 +2968,11 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .vita-habits-save button:disabled { opacity: 0.6; }
 .vita-root[data-theme="dark"] .vita-habits-head .vita-habits-flag { color: #ff9466; }
 .vita-root[data-theme="dark"] .vita-habits-head .vita-habits-ok { color: #5ce0c6; }
+
+/* Phone keyboard for number entry: a real, invisible input; the on-screen keypad stays for mouse users */
+.vita-native-num { position: absolute; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; pointer-events: none; }
+.vita-tap-hint { display: none; margin: 4px 18px 0; text-align: center; font-size: 13.5px; font-weight: 700; color: rgba(var(--vc-navy-rgb), 0.6); }
+@media (pointer: coarse) {
+  .vita-keypad, .vita-type-hint { display: none !important; }
+  .vita-tap-hint { display: block; }
+}

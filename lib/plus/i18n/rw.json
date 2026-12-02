@@ -1903,5 +1903,8 @@
  "hb_was": "byari {value}",
  "hb_save": "Bika impinduka",
  "hb_saving": "Birabikwa…",
- "hb_discard": "Reka"
+ "hb_discard": "Reka",
+ "mr_add_more": "Ongeraho irindi funguro",
+ "mr_add_hint": "Hari icyo ubonye kibuze ku isahani yawe? Cyongeremo.",
+ "log_tap_to_type": "Kanda ku mubare ubyandike ukoresheje clavier ya telefone yawe."
 }
