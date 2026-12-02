@@ -10,6 +10,7 @@ import { useT } from "@/lib/plus/i18n";
 import { mobileRequest, MobileApiError } from "@/lib/plus/client/api";
 import { saveReading } from "@/lib/plus/client/readings";
 import { invalidate } from "@/lib/plus/client/use-resource";
+import { estimateBody } from "@/lib/plus/body-estimate";
 import { missingConditionReminders, parseConditions } from "@/lib/plus/conditions";
 import { PLAN_DEFAULT_TIME, PLAN_GOAL_MINUTES, PLAN_STREAK_DAYS, planProfileFields, planReminder, savePlanLocally, type PlanChoices } from "@/lib/plus/onboarding-plan";
 import { useReminders } from "@/lib/plus/reminders";
@@ -125,9 +126,13 @@ export default function OnboardingQuiz() {
   const [other, setOther] = useState<Record<string, string>>({ chronic: "", goals: "" });
   const [birth, setBirth] = useState("");
   const [dobOpen, setDobOpen] = useState(false);
-  // No made-up defaults: a pre-filled 170 cm / 70 kg would be saved as real data.
+  // A guess from age and sex fills both fields until the member types their own. They are asked to check it
+  // once before it is saved, so an estimate is never stored as a measurement by accident.
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
+  const [heightEdited, setHeightEdited] = useState(false);
+  const [weightEdited, setWeightEdited] = useState(false);
+  const [estimateChecked, setEstimateChecked] = useState(false);
   // BL-151 plan: daily goal, reminder time, streak promise, then "Your plan is ready".
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   const [reminderTime, setReminderTime] = useState(PLAN_DEFAULT_TIME);
@@ -157,8 +162,12 @@ export default function OnboardingQuiz() {
   };
   const birthDate = parseIsoDate(birth);
   const age = birthDate ? ageFrom(birthDate) : 0;
-  const h = Number(height.trim());
-  const w = Number(weight.trim());
+  const estimate = birthDate && age >= 2 ? estimateBody(age, picked.sex[0] ?? "") : null;
+  const heightText = heightEdited ? height : estimate ? String(estimate.height) : "";
+  const weightText = weightEdited ? weight : estimate ? String(estimate.weight) : "";
+  const usingEstimate = Boolean(estimate) && (!heightEdited || !weightEdited);
+  const h = Number(heightText.trim());
+  const w = Number(weightText.trim());
   const measurementsReady = Boolean(birthDate) && age >= 1 && h > 0 && w > 0;
   const canAdvance = onQuestion ? answered(current) : onMeasurements ? measurementsReady : onGoal ? dailyGoal !== null : onStreak ? streakGoal !== null : true;
   const otherSelected = onQuestion && current.options.some((o) => o.other && picked[current.id].includes(o.value));
@@ -224,6 +233,11 @@ export default function OnboardingQuiz() {
       if (onMeasurements) toast(t("onboarding_measures_required"), { error: true });
       else if (!onQuestion) toast(t("quiz_answer_required"), { error: true });
       else toast(t(otherSelected ? "quiz_other_required" : "quiz_answer_required"), { error: true });
+      return;
+    }
+    if (onMeasurements && usingEstimate && !estimateChecked) {
+      setEstimateChecked(true);
+      toast(t("body_estimate_check"));
       return;
     }
     if (!isLast) {
@@ -323,11 +337,12 @@ export default function OnboardingQuiz() {
               </button>
             </LineField>
             <LineField label={t("ap_height")}>
-              <input inputMode="decimal" value={height} placeholder={t("onboarding_height_hint")} onChange={(e) => setHeight(e.target.value.replace(/[^0-9.]/g, ""))} className="vita-quiz-input" />
+              <input inputMode="decimal" value={heightText} placeholder={t("onboarding_height_hint")} onChange={(e) => { setHeight(e.target.value.replace(/[^0-9.]/g, "")); setHeightEdited(true); }} className="vita-quiz-input" />
             </LineField>
             <LineField label={t("hm_weight")}>
-              <input inputMode="decimal" value={weight} placeholder={t("onboarding_weight_hint")} onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ""))} className="vita-quiz-input" />
+              <input inputMode="decimal" value={weightText} placeholder={t("onboarding_weight_hint")} onChange={(e) => { setWeight(e.target.value.replace(/[^0-9.]/g, "")); setWeightEdited(true); }} className="vita-quiz-input" />
             </LineField>
+            {usingEstimate ? <p data-testid="body-estimate-note" style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.4, fontWeight: 600, color: navyA(0.6) }}>{t("body_estimate_note")}</p> : null}
           </>
         ) : onGoal ? (
           PLAN_GOAL_MINUTES.map((v) => (
@@ -404,7 +419,7 @@ export default function OnboardingQuiz() {
       cancelLabel={t("cancel")}
       okLabel={t("ok")}
       onClose={() => setDobOpen(false)}
-      onPick={setBirth}
+      onPick={(value) => { setBirth(value); setEstimateChecked(false); }}
     />
     <TimePickerModal open={timeOpen} value={reminderTime} onClose={() => setTimeOpen(false)} onPick={(v) => { setReminderTime(v); setTimeOpen(false); }} />
     </>,

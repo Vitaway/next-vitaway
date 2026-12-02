@@ -1865,5 +1865,7 @@
  "focus_review_title": "Vugana n'itsinda rikwitaho",
  "focus_review_body": "Watubwiye ko ufite {conditions}. Isuzuma ry'itsinda rikwitaho ryareba niba gahunda yawe igukwiriye.",
  "focus_review_cta": "Fata gahunda y'isuzuma",
- "focus_urgent": "Ufite ububabare mu gituza, guhumeka bikugoye cyangwa wacitse intege? Saba ubufasha bwihuse nonaha."
+ "focus_urgent": "Ufite ububabare mu gituza, guhumeka bikugoye cyangwa wacitse intege? Saba ubufasha bwihuse nonaha.",
+ "body_estimate_note": "Ibi ni ibigereranyo hashingiwe ku myaka n'igitsina cyawe. Nyamuneka ubihindure ushyireho uburebure n'ibiro byawe nyabyo.",
+ "body_estimate_check": "Banza urebe uburebure n'ibiro byawe, hanyuma ukande Komeza ukundi."
 }

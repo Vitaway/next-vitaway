@@ -1862,5 +1862,7 @@
  "focus_review_title": "Talk to your care team",
  "focus_review_body": "You told us about {conditions}. A care team review can check that your plan fits you.",
  "focus_review_cta": "Book a review",
- "focus_urgent": "Chest pain, trouble breathing or fainting? Get urgent help now."
+ "focus_urgent": "Chest pain, trouble breathing or fainting? Get urgent help now.",
+ "body_estimate_note": "These are estimates from your age and sex. Please change them to your real height and weight.",
+ "body_estimate_check": "Check your height and weight first, then tap Next again."
 }
