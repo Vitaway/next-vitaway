@@ -3040,3 +3040,21 @@ button.vita-quiz-input { text-align: left; cursor: pointer; }
 .care-option { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--vc-line); background: var(--vc-surface); color: var(--vc-ink); font: inherit; cursor: pointer; }
 .care-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .care-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--vc-navy); text-decoration: underline; cursor: pointer; }
+
+/* ── Home tidy-up, 3 Dec 2026: calmer cards, compact care focus, today's plan first. ── */
+.vita-home .vcf { background: var(--vc-surface); box-shadow: var(--vc-card-shadow); border-radius: 16px; }
+.vita-home .vcf .vcf-chips li { background: var(--vc-tile-mint); }
+.vita-home .vcf .vcf-act { background: var(--vc-tile-peach); color: #b3401a; }
+.vita-root[data-theme="dark"] .vita-home .vcf .vcf-act { color: #ffb38a; }
+/* The desktop rule that stretches every card also stretched this card's two buttons. */
+.vita-home .vita-home-body .vcf .vita-tap { width: auto; box-shadow: none; }
+.vita-home .vita-home-body .vcf .vcf-close { width: 44px; }
+.vita-home .vh-sos { background: var(--vc-surface); }
+.vita-home .vh-visit { background: var(--vc-surface); box-shadow: var(--vc-card-shadow); }
+@media (min-width: 768px) {
+  .vita-home .vcf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 64px 12px 18px; margin-bottom: 20px !important; }
+  .vita-home .vcf-title { padding: 0; font-size: 15px; }
+  .vita-home .vcf-sub { display: none; }
+  .vita-home .vcf-chips { margin: 0; flex: 1; }
+  .vita-home .vcf-close { top: 50%; transform: translateY(-50%); right: 10px; }
+}

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { signOutCoach } from "@/lib/plus/coach";
 import { coachAlertsOn, disableCoachAlerts, enableCoachAlerts } from "@/lib/plus/coach-push";
+import { usePlusAuth } from "@/lib/plus/auth-context";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
+import { displayAccountName } from "@/lib/plus/session";
 import { ActionButton, AppBar, Card, Page, Scroll, useFeedback } from "../ui/vita";
 import { useCoach } from "./frame";
 
@@ -11,6 +13,8 @@ export default function CoachAccount() {
   const coach = useCoach();
   const { push, replace } = usePlusPaths();
   const { toast } = useFeedback();
+  // "My health" is a separate member sign-in, which on a shared phone may be someone else's.
+  const { session: member, signOut: signOutMember } = usePlusAuth();
   const [alerts, setAlerts] = useState(false);
   useEffect(() => setAlerts(coachAlertsOn()), []);
 
@@ -39,8 +43,32 @@ export default function CoachAccount() {
             <ActionButton small tone={alerts ? "white" : "primary"} label={alerts ? "Turn off alerts" : "Turn on alerts"} onClick={toggleAlerts} />
           </div>
         </Card>
-        <ActionButton full tone="teal" label="Go to My health" onClick={() => push("/home")} />
-        <div style={{ height: 12 }} />
+        <Card padding={16} style={{ marginBottom: 16 }}>
+          <strong>My health</strong>
+          <p className="coach-note">
+            {member
+              ? `The member app here is signed in as ${displayAccountName(member)}. Continue only if that is you.`
+              : "Your own member account has a separate sign-in."}
+          </p>
+          <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 10 }}>
+            {member ? (
+              <>
+                <ActionButton small tone="teal" label={`Continue as ${displayAccountName(member)}`} onClick={() => push("/home")} />
+                <ActionButton
+                  small
+                  tone="white"
+                  label="Use another account"
+                  onClick={async () => {
+                    await signOutMember();
+                    push("/signin");
+                  }}
+                />
+              </>
+            ) : (
+              <ActionButton small tone="teal" label="Sign in to My health" onClick={() => push("/signin")} />
+            )}
+          </div>
+        </Card>
         <ActionButton
           full
           tone="white"

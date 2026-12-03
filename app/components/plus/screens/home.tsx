@@ -518,7 +518,8 @@ export default function HomeScreen() {
     : null;
   const next = reminders[0] ?? null;
   // W13: which sections, in which order, come from the member's programmes (default = the old Home).
-  const sections = homeSections(config.home_cards);
+  // What to do today always leads; the programme's order applies to everything after it.
+  const sections = [...homeSections(config.home_cards)].sort((a, b) => Number(PLAN_SECTIONS.includes(b)) - Number(PLAN_SECTIONS.includes(a)));
   const metricCards = metricCardLayout(config.home_cards);
   const prompts = readingPrompts(config, metrics.map((m) => ({ type: m.type, at: parseStamp(m.last_updated) })), new Date());
   const tile = (type: ReadingType) => {
@@ -569,7 +570,6 @@ export default function HomeScreen() {
   };
 
   // One "Today's plan" card replaces the three old lists (readings due, the next reminder, medicines today).
-  const PLAN_SECTIONS = ["reading_prompts", "today", "medicines"];
   const planRows: PlanRow[] = [];
   if (sections.includes("reading_prompts")) {
     for (const p of prompts) {
@@ -781,7 +781,7 @@ export default function HomeScreen() {
         <CareFocusTeaser rawConditions={user?.chronic_conditions} userId={user?.id} push={push} style={{ order: -3, marginBottom: 14, gridColumn: "1 / -1" }} />
         <div className="vita-home-main">{sectionNodes.filter((n) => !n.rail).map((n) => n.node)}</div>
         <aside className="vita-home-rail" aria-label={t("home_side_panel")}>
-          <button type="button" className="vita-tap vh-sos" data-testid="home-emergency-card" onClick={() => push("/emergency")} style={{ order: -2 }}>
+          <button type="button" className="vita-tap vh-sos" data-testid="home-emergency-card" onClick={() => push("/emergency")} style={{ order: 1 }}>
             <span className="vh-sos-ic">
               <Call size={18} variant="Bold" color="currentColor" />
             </span>
@@ -802,3 +802,4 @@ export default function HomeScreen() {
 }
 
 const RAIL_SECTIONS = ["daily_question", "meal_tips", "visit"];
+const PLAN_SECTIONS = ["reading_prompts", "today", "medicines"];
