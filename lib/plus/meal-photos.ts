@@ -44,6 +44,13 @@ export type MealPhotoFood = {
   carbs_g: number | null;
   /** The AI's confidence for a recognised food (0..1). */
   confidence: number | null;
+  /** Food key ("mf:…" / "fc:…") when the food comes from the database; null for a typed-in food. */
+  food_id: string | null;
+  unit_key: string | null;
+  quantity: number | null;
+  /** Per-100 g figures the server stored with the food, so "Fix this meal" can show figures without a lookup. */
+  per_100g: { kcal: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; fibre_g: number | null; sodium_mg: number | null } | null;
+  label: "unverified" | "provisional" | null;
 };
 
 /** W24: one line of "What changed" after a reviewer edited the foods. */
@@ -99,6 +106,15 @@ export function parseMealPhoto(raw: unknown): MealPhoto {
             fibre_g: num((f.nutrients as Record<string, unknown> | null | undefined)?.fibre_g),
             carbs_g: num((f.nutrients as Record<string, unknown> | null | undefined)?.carbs_g),
             confidence: num(f.confidence),
+            food_id: typeof f.food_id === "string" && f.food_id ? f.food_id : null,
+            unit_key: f.unit_key == null ? null : String(f.unit_key),
+            quantity: num(f.quantity),
+            per_100g: (() => {
+              const per = (f.snapshot as Record<string, unknown> | null | undefined)?.per_100g as Record<string, unknown> | null | undefined;
+              if (!per || typeof per !== "object") return null;
+              return { kcal: num(per.kcal), protein_g: num(per.protein_g), carbs_g: num(per.carbs_g), fat_g: num(per.fat_g), fibre_g: num(per.fibre_g), sodium_mg: num(per.sodium_mg) };
+            })(),
+            label: f.label === "unverified" || f.label === "provisional" ? f.label : null,
           }))
       : [],
     changes: Array.isArray(json.changes)
@@ -169,6 +185,16 @@ export async function uploadMealPhoto(input: {
   if (input.modelVersion) form.append("model_version", input.modelVersion);
   if (input.datasetVersion) form.append("dataset_version", input.datasetVersion);
   return parseMealPhoto(await mobileRequest(MEAL_PHOTOS_PATH, { method: "POST", form }));
+}
+
+/**
+ * "Fix this meal": the corrected foods (toSubmission) and optionally a new note, while the meal still waits for its
+ * check. The server refuses (400) once a reviewer has opened or checked it.
+ */
+export async function updateMealPhotoFoods(id: number, input: { foods: unknown[]; note?: string | null }): Promise<MealPhoto> {
+  const body: Record<string, unknown> = { foods: input.foods };
+  if (input.note !== undefined) body.note = input.note ?? "";
+  return parseMealPhoto(await mobileRequest(`${MEAL_PHOTOS_PATH}/${id}`, { method: "PUT", body }));
 }
 
 /** Meal photos are private: fetch with the member token, never as a public URL. */

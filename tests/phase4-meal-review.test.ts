@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import {
   itemFromFood,
   itemFromRecognised,
+  itemFromStored,
   itemFromTyped,
   needsCheck,
   portionText,
@@ -146,4 +147,25 @@ test("quick picks are grouped in plate order and empty groups are left out", () 
   const sections = groupQuickPicks([mk("a", "05"), mk("b", "01"), mk("c", "03"), mk("d", "01")]);
   assert.deepEqual(sections.map((s) => s.code), ["01", "03", "05"]);
   assert.deepEqual(sections[0].foods.map((f) => f.food_key), ["b", "d"]);
+});
+
+test("itemFromStored: a stored food comes back editable, with the detail's units when the lookup worked", () => {
+  const stored = { name: "Rice", name_rw: null, food_id: "mf:F20", portion: "1 cup", grams: 150, unit_key: "cup", quantity: 1, preparation: "Boiled", origin: "recognised", confidence: 0.7, verified: true, label: null, member_changed: false, group_code: "01", per_100g: { kcal: 130, protein_g: 2.7, carbs_g: 28, fat_g: 0.3, fibre_g: 0.4 } };
+  const withDetail = itemFromStored(stored, rice);
+  assert.equal(withDetail.food_key, "mf:F20");
+  assert.equal(withDetail.grams, 150);
+  assert.equal(withDetail.origin, "recognised");
+  assert.equal(withDetail.confidence, 0.7);
+  assert.equal(withDetail.preparation, "Boiled");
+  assert.ok(withDetail.portions.length > 0);
+  // Without the detail the stored snapshot keeps the figures, so the editor still shows kcal.
+  const offline = itemFromStored(stored, null);
+  assert.equal(offline.per_100g?.kcal, 130);
+  assert.equal(offline.unit_key, null);
+  assert.equal(offline.group_code, "01");
+  // A typed-in food stays manual and unverified.
+  const typed = itemFromStored({ ...stored, food_id: null, origin: null, verified: false, label: "unverified", per_100g: null }, null);
+  assert.equal(typed.origin, "manual");
+  assert.equal(typed.label, "unverified");
+  assert.equal(toSubmission([withDetail])[0].food_id, "mf:F20");
 });

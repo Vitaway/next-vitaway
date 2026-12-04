@@ -1931,5 +1931,15 @@
  "add_phone_done": "Nimero ya telefoni yongeweho",
  "code_incomplete": "Andika kode yose y'imibare 6",
  "home_phone_nudge_title": "Ongeraho nimero ya telefoni",
- "home_phone_nudge_sub": "Kugira ngo ibyibutsa n'itsinda rikwitaho bikugereho kuri WhatsApp cyangwa SMS."
+ "home_phone_nudge_sub": "Kugira ngo ibyibutsa n'itsinda rikwitaho bikugereho kuri WhatsApp cyangwa SMS.",
+ "meal_fix_title": "Kosora iri funguro",
+ "meal_fix_hint": "Hari ikitari cyo mu bigereranyo? Ushobora guhindura ibyo wariye kugeza itsinda rikwitaho ritangiye kubigenzura.",
+ "meal_fix_lead": "Hindura, simbuza cyangwa ukureho ibiryo porogaramu yaketse, hanyuma ubike. Itsinda rikwitaho ribona ibyo wahinduye.",
+ "meal_fix_save": "Bika impinduka zanjye",
+ "meal_fix_saved": "Byabitswe. Itsinda rikwitaho rizabona ifunguro ryakosowe.",
+ "meal_fix_need_food": "Siga nibura ikiryo kimwe: iri funguro nta foto rifite.",
+ "meal_fix_locked_in_review": "Itsinda rikwitaho ririmo kugenzura iri funguro ubu, ntirishobora guhindurwa.",
+ "meal_fix_locked_checked": "Itsinda rikwitaho ryamaze kugenzura iri funguro, ntirishobora guhindurwa.",
+ "mr_swap": "Simbuza",
+ "mr_swap_name": "Simbuza {name} ikindi kiryo"
 }

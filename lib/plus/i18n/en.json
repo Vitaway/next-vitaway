@@ -1928,5 +1928,15 @@
  "add_phone_done": "Phone number added",
  "code_incomplete": "Please enter the full 6-digit code",
  "home_phone_nudge_title": "Add your phone number",
- "home_phone_nudge_sub": "So reminders and your care team can reach you by WhatsApp or SMS."
+ "home_phone_nudge_sub": "So reminders and your care team can reach you by WhatsApp or SMS.",
+ "meal_fix_title": "Fix this meal",
+ "meal_fix_hint": "Something wrong in the estimate? You can change the foods until your care team starts checking.",
+ "meal_fix_lead": "Change, swap or remove the foods the app guessed, then save. Your care team sees what you changed.",
+ "meal_fix_save": "Save my changes",
+ "meal_fix_saved": "Saved. Your care team will see the corrected meal.",
+ "meal_fix_need_food": "Keep at least one food: this meal has no photo.",
+ "meal_fix_locked_in_review": "Your care team is checking this meal right now, so it can't be changed.",
+ "meal_fix_locked_checked": "Your care team has already checked this meal, so it can't be changed.",
+ "mr_swap": "Swap",
+ "mr_swap_name": "Swap {name} for another food"
 }

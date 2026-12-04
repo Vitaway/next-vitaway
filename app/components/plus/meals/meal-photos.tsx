@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Camera, Gallery, Message } from "@/lib/plus/icons";
+import { Camera, Edit2, Gallery, Message } from "@/lib/plus/icons";
 import { parseStamp } from "@/lib/plus/health";
 import { fmtLongDay } from "@/lib/plus/format";
 import {
@@ -10,6 +10,7 @@ import {
   getMealPhoto,
   listMealPhotos,
   mealPhotoImageBlob,
+  updateMealPhotoFoods,
   uploadMealPhoto,
   type MealPhoto,
 } from "@/lib/plus/meal-photos";
@@ -18,7 +19,7 @@ import { FoodTargetsCard, PlanTodayCard } from "./food-today";
 import { PlateDrawing } from "./plate";
 import { useProgrammeConfig } from "@/lib/plus/client/programme-config";
 import { MobileApiError } from "@/lib/plus/client/api";
-import { changeLine, getFood, mealPollMs, itemFromRecognised, recognizeMeal, toSubmission, type Recognition, type ReviewItem } from "@/lib/plus/meal-review";
+import { changeLine, getFood, mealPollMs, itemFromRecognised, itemFromStored, recognizeMeal, toSubmission, type Recognition, type ReviewItem } from "@/lib/plus/meal-review";
 import { MealFoodsCard, MealReviewItems, PrimaryButton } from "./meal-review";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { ActionButton, AppBar, CenterSpinner, EmbeddedScreen, EmptyState, Page, SectionTabs, useFeedback } from "../ui/vita";
@@ -559,9 +560,128 @@ export function MealPhotoDetailScreen({ id }: { id: number }) {
             <ActionButton full label={t("meal_photos_retake")} onClick={() => push(`/meal-photos/new?retake_of=${photo.id}`)} icon={<Camera size={16} color="currentColor" />} />
           </div>
         ) : null}
+        {photo.status === "submitted" ? (
+          <div style={{ marginTop: 24 }}>
+            <ActionButton full tone="white" label={t("meal_fix_title")} onClick={() => push(`/meal-photos/${photo.id}/edit`)} icon={<Edit2 size={16} color="currentColor" />} />
+            <p className="mc-notice" style={{ marginTop: 8 }}>{t("meal_fix_hint")}</p>
+          </div>
+        ) : null}
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Fix this meal": correct the AI estimate after sending, while the meal still waits for its check. */
+export function MealPhotoEditScreen({ id }: { id: number }) {
+  const t = useT();
+  const { language } = useLanguage();
+  const { push, replace } = usePlusPaths();
+  const { toast } = useFeedback();
+  const { config } = useProgrammeConfig();
+  const [photo, setPhoto] = useState<MealPhoto | null>(null);
+  const [items, setItems] = useState<ReviewItem[]>([]);
+  const [note, setNote] = useState("");
+  const [state, setState] = useState<"loading" | "ready" | "locked" | "error">("loading");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const loaded = await getMealPhoto(id);
+        if (!live) return;
+        setPhoto(loaded);
+        setNote(loaded.note ?? "");
+        if (loaded.status !== "submitted") {
+          setState("locked");
+          return;
+        }
+        const details = await Promise.all(loaded.foods.map((f) => (f.food_id ? getFood(f.food_id).catch(() => null) : Promise.resolve(null))));
+        if (!live) return;
+        setItems(loaded.foods.map((f, i) => itemFromStored(f, details[i])));
+        setState("ready");
+      } catch {
+        if (live) setState("error");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  const save = async () => {
+    if (!photo) return;
+    if (!photo.has_image && !items.length) {
+      toast(t("meal_fix_need_food"), { error: true });
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateMealPhotoFoods(photo.id, { foods: toSubmission(items, language), note: note.trim() });
+      toast(t("meal_fix_saved"));
+      replace(`/meal-photos/${photo.id}`);
+    } catch (error) {
+      const reason = error instanceof MobileApiError && error.status === 400 ? error.message : "";
+      toast(reason || t("meal_photos_save_error"), { error: true });
+      setSaving(false);
+    }
+  };
+
+  if (state === "loading") {
+    return (
+      <Page width="narrow">
+        <AppBar title={t("meal_fix_title")} />
+        <CenterSpinner />
+      </Page>
+    );
+  }
+  if (state === "error" || !photo) {
+    return (
+      <Page width="narrow">
+        <AppBar title={t("meal_fix_title")} />
+        <p style={{ margin: "40px 16px", textAlign: "center" }}>{t("meal_photos_load_error")}</p>
+      </Page>
+    );
+  }
+  if (state === "locked") {
+    return (
+      <Page width="narrow">
+        <AppBar title={t("meal_fix_title")} />
+        <div className="mrv-card" style={{ margin: 16 }} data-testid="fix-locked">
+          <p className="mrv-lead">{photo.status === "in_review" ? t("meal_fix_locked_in_review") : t("meal_fix_locked_checked")}</p>
+          <ActionButton full label={t("onb_back")} onClick={() => push(`/meal-photos/${photo.id}`)} />
+        </div>
+      </Page>
+    );
+  }
+  return (
+    <Page width="wide">
+      <AppBar title={t("meal_fix_title")} onBack={() => push(`/meal-photos/${photo.id}`)} />
+      <div className="mrv">
+        <div className="mrv-grid">
+          <div className="mrv-media">
+            <span className="mrv-tag">{t(`meal_type_${photo.meal_type}`)}</span>
+            {photo.has_image ? (
+              <MealFullPhoto id={photo.id} alt={t(`meal_type_${photo.meal_type}`)} />
+            ) : (
+              <div className="plate">
+                <PlateDrawing size={220} foods={items.map((i) => ({ grams: i.grams ?? null, group_code: i.group_code ?? null }))} />
+              </div>
+            )}
+          </div>
+          <div className="mrv-info">
+            <p className="mrv-lead">{t("meal_fix_lead")}</p>
+            <MealReviewItems items={items} setItems={setItems} thresholdPercent={config.meal_review?.confidence_percent ?? 60} />
+            <textarea className="mrv-note" aria-label={t("meal_photos_note_optional")} placeholder={t("meal_photos_note_optional")} value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2} />
+          </div>
+        </div>
+      </div>
+      <div data-testid="submit-bar" style={{ position: "sticky", bottom: 0, zIndex: 5, padding: "10px 16px calc(12px + env(safe-area-inset-bottom))", background: "var(--vc-canvas)", borderTop: "1px solid var(--vc-line)" }} className="vita-bottom-bar">
+        <div className="mrv-send">
+          <PrimaryButton testId="meal-fix-save" label={t("meal_fix_save")} disabled={saving} onClick={() => void save()} />
+        </div>
+      </div>
+    </Page>
   );
 }

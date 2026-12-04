@@ -227,6 +227,55 @@ export function itemFromRecognised(rec: Recognised, food: FoodOption | null): Re
   };
 }
 
+/** A food as the server stored it on a meal photo (the parts the editor needs). */
+export type StoredFood = {
+  name: string;
+  name_rw: string | null;
+  food_id: string | null;
+  portion: string | null;
+  grams: number | null;
+  unit_key: string | null;
+  quantity: number | null;
+  preparation: string | null;
+  origin: string | null;
+  confidence: number | null;
+  verified: boolean;
+  label: FoodLabel;
+  member_changed: boolean;
+  group_code: string | null;
+  per_100g: Per100g | null;
+};
+
+/**
+ * "Fix this meal": a stored food back in the editor. The food's own detail (units, picture, figures) is used when the
+ * lookup worked; otherwise the stored snapshot keeps the figures and the grams stay editable.
+ */
+export function itemFromStored(food: StoredFood, detail: FoodOption | null): ReviewItem {
+  const portions = detail?.portions ?? [];
+  const unit = food.unit_key ? portions.find((p) => p.unit_key === food.unit_key) : undefined;
+  const origin: ReviewItem["origin"] = food.origin === "recognised" || food.origin === "search" || food.origin === "manual" ? food.origin : food.food_id ? "search" : "manual";
+  return {
+    uid: uid(),
+    food_key: food.food_id,
+    name: detail?.name ?? food.name,
+    name_rw: detail?.name_rw ?? food.name_rw,
+    origin,
+    confidence: food.confidence,
+    grams: clampGrams(food.grams ?? (unit && food.quantity ? unit.grams * food.quantity : defaultPortion(portions).grams)),
+    unit_key: unit ? unit.unit_key : null,
+    quantity: unit && food.quantity ? food.quantity : null,
+    preparation: (PREPARATIONS as readonly string[]).includes(food.preparation ?? "") ? food.preparation : null,
+    per_100g: detail?.per_100g ?? food.per_100g,
+    verified: detail?.verified ?? food.verified,
+    label: detail ? (detail.label ?? (detail.verified ? null : "unverified")) : food.label ?? (food.verified ? null : "unverified"),
+    source_name: detail?.source_name ?? null,
+    group_code: detail?.group_code ?? food.group_code,
+    image_url: detail?.image_url ?? null,
+    portions,
+    member_changed: food.member_changed,
+  };
+}
+
 /** What POST /mobile/meal-photos receives in `foods`. No nutrients: the server adds its own. */
 export function toSubmission(items: ReviewItem[], lang = "en") {
   return items.map((item) => ({

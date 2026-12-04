@@ -9,7 +9,7 @@
  */
 import type { MealPhoto } from "@/lib/plus/meal-photos";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Add, Edit2, SearchNormal1, Trash } from "@/lib/plus/icons";
+import { Add, Edit2, Repeat, SearchNormal1, Trash } from "@/lib/plus/icons";
 import { mediaUrl } from "@/lib/plus/client/api";
 import { RootPortal } from "../ui/vita";
 import { useLanguage, useT } from "@/lib/plus/i18n";
@@ -467,6 +467,9 @@ export function MealReviewItems({
   const { language } = useLanguage();
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  /** uid of the food being swapped for another (the pick replaces it in place). */
+  const [swapping, setSwapping] = useState<string | null>(null);
+  const swapItem = items.find((i) => i.uid === swapping) ?? null;
   const totals = useMemo(() => reviewTotals(items), [items]);
   const editItem = items.find((i) => i.uid === editing) ?? null;
   const [busyDrink, setBusyDrink] = useState(false);
@@ -516,6 +519,9 @@ export function MealReviewItems({
               <span style={{ flex: 1 }} />
               <button type="button" className="mrx-act" onClick={() => setEditing(item.uid)}>
                 <Edit2 size={14} color="currentColor" /> {t("mr_change")}
+              </button>
+              <button type="button" className="mrx-act" data-testid="swap-food" aria-label={t("mr_swap_name", { name })} onClick={() => setSwapping(item.uid)}>
+                <Repeat size={14} color="currentColor" /> {t("mr_swap")}
               </button>
               <button type="button" className="mrx-act del" aria-label={t("mr_remove", { name })} onClick={() => setItems(items.filter((i) => i.uid !== item.uid))}>
                 <Trash size={16} color="currentColor" />
@@ -570,6 +576,20 @@ export function MealReviewItems({
           setEditing(item.uid);
         }}
       />
+      {swapItem ? (
+        <FoodSearchSheet
+          open
+          initialQuery={language === "rw" && swapItem.name_rw ? swapItem.name_rw : swapItem.name}
+          onClose={() => setSwapping(null)}
+          onPick={(picked) => {
+            // Same place in the list, the old portion weight kept, and marked as the member's own correction.
+            const next = { ...picked, grams: swapItem.grams, unit_key: null, quantity: null, member_changed: true };
+            setItems(items.map((i) => (i.uid === swapItem.uid ? next : i)));
+            setSwapping(null);
+            setEditing(next.uid);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
