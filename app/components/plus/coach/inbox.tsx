@@ -6,6 +6,7 @@ import { inboxBadge, type InboxItem } from "@/lib/plus/coach-inbox";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { AppBar, Card, CenterSpinner, EmptyState, ErrorState, Page, Pill, Scroll, useFeedback } from "../ui/vita";
 import CoachBell from "./bell";
+import { useCoach } from "./frame";
 import { useLive } from "./use-live";
 
 const PRESENCE = [
@@ -15,6 +16,7 @@ const PRESENCE = [
 ];
 
 function PresenceRow() {
+  const coach = useCoach();
   const { toast } = useFeedback();
   const { data, load } = useLive<{ status?: string }>("/ehr/presence", 60_000);
   const [saving, setSaving] = useState(false);
@@ -30,6 +32,14 @@ function PresenceRow() {
       setSaving(false);
     }
   };
+  // The front desk is always listed as available; a status choice would change nothing.
+  if (coach.kind === "front_desk") {
+    return (
+      <div className="coach-presence" aria-label="Your status">
+        <span>Clients always see the front desk as available.</span>
+      </div>
+    );
+  }
   return (
     <div className="coach-presence" role="group" aria-label="Your status">
       <span>Clients see you as</span>

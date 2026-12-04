@@ -1,10 +1,11 @@
 /**
- * Coach side of the app. It signs in like the care console (email, password, emailed code) and keeps its
- * own session, apart from the member session, so "My health" and client work never mix.
+ * Care side of the app (coaches, nutritionists, clinicians, front desk). It signs in like the care console
+ * (email, password, emailed code) and keeps its own session, apart from the member session, so "My health" and
+ * client work never mix.
  */
 import { APIError } from "@/lib/api/client";
 import { apiBase } from "./auth-api";
-import { careKind, isCoachIdle, isCoachUser, type CareKind } from "./coach-rules";
+import { careKind, careRoleOf, isCareTeamUser, isCoachIdle, type CareKind } from "./coach-rules";
 
 const KEY = "vitaway.plus.coach";
 
@@ -14,6 +15,8 @@ export type CoachSession = {
   email: string;
   lastActive: number;
   kind?: CareKind;
+  /** The desk role, for the title under the greeting. */
+  role?: string;
 };
 
 type LoginPayload = {
@@ -81,18 +84,20 @@ export async function signOutCoach(): Promise<void> {
 
 async function keep(payload: LoginPayload): Promise<CoachSession> {
   if (!payload.token || !payload.user) throw new APIError("Sign-in did not return a session. Please try again.");
-  if (!isCoachUser(payload.user)) {
+  if (!isCareTeamUser(payload.user)) {
     await request("/auth/logout", { method: "POST", token: payload.token }).catch(() => undefined);
     const role = String(payload.user.role ?? "").replace(/_/g, " ").trim();
     throw new APIError(
-      `This sign-in is for coaches and nutritionists${role ? `, and this account is ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}` : ""}. Sign in to the Vitaway care console instead: care.vitaway.org. If this account should be a coach or nutritionist, ask an admin to change its role.`,
+      `This sign-in is for the Vitaway care team${role ? `, and this account is ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}` : ""}. If this account should be on the care team, ask an admin to change its role in the care console.`,
       403,
     );
   }
+  const role = careRoleOf(payload.user);
   const session: CoachSession = {
     token: payload.token,
-    name: payload.user.displayName?.trim() || "Coach",
-    kind: careKind(isCoachUser({ role: payload.user.role }) ? payload.user.role : payload.user.roles?.find((r) => r === "nutritionist")),
+    name: payload.user.displayName?.trim() || "Care team",
+    kind: careKind(role),
+    role: role ?? undefined,
     email: payload.user.email ?? "",
     lastActive: Date.now(),
   };

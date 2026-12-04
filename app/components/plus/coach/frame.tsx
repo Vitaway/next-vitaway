@@ -23,10 +23,14 @@ const REST = [
   { path: "/coach/clients", label: "Clients", Icon: NavHealth },
   { path: "/coach/account", label: "Account", Icon: Profile },
 ];
-/** Nutritionists get a Meals tab for photo checks; coaches reach meals from Today. */
-const TABS = { nutritionist: [TODAY, { path: "/coach/meals", label: "Meals", Icon: NavNutrition }, ...REST], coach: [TODAY, ...REST] };
+/** Nutritionists get a Meals tab for photo checks; coaches and clinicians reach meals from Today; the front desk has the same tabs with a desk Today. */
+const TABS = {
+  nutritionist: [TODAY, { path: "/coach/meals", label: "Meals", Icon: NavNutrition }, ...REST],
+  coach: [TODAY, ...REST],
+  front_desk: [TODAY, ...REST],
+};
 
-/** Signed-in coach frame: sends visitors to the coach sign-in, ends an unused session, shows the coach tabs. */
+/** Signed-in care frame: sends visitors to the care team sign-in, ends an unused session, shows the tabs for the role. */
 export default function CoachFrame({ children }: { children: React.ReactNode }) {
   const { replace, push } = usePlusPaths();
   const path = useAppPath();
@@ -58,14 +62,14 @@ export default function CoachFrame({ children }: { children: React.ReactNode }) 
     };
   }, [path, replace]);
 
-  if (!session) return <PlusLoading label="Opening coach view…" />;
+  if (!session) return <PlusLoading label="Opening care team view…" />;
 
   return (
     <CoachContext.Provider value={session}>
       <div className="vita-app vita-fullbleed has-dock coach-shell">
         <div className="vita-app-main">{children}</div>
         {/^\/coach\/inbox\/./.test(path) ? null : (
-        <nav className="vita-dock-wrap" aria-label="Coach">
+        <nav className="vita-dock-wrap" aria-label="Care team">
           <div className="vita-dock">
             {TABS[session.kind ?? "coach"].map(({ path: tab, label, Icon }) => {
               const on = tab === "/coach" ? path === tab : path.startsWith(tab);

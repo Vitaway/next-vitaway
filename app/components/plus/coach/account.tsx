@@ -6,6 +6,7 @@ import { coachAlertsOn, disableCoachAlerts, enableCoachAlerts } from "@/lib/plus
 import { usePlusAuth } from "@/lib/plus/auth-context";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { displayAccountName } from "@/lib/plus/session";
+import { roleTitle } from "@/lib/plus/coach-rules";
 import { ActionButton, AppBar, Card, Page, Scroll, useFeedback } from "../ui/vita";
 import { useCoach } from "./frame";
 
@@ -33,8 +34,8 @@ export default function CoachAccount() {
       <Scroll dock>
         <Card padding={16} style={{ marginBottom: 16 }}>
           <strong>{coach.name}</strong>
-          <p className="coach-note">{coach.email}</p>
-          <p className="coach-note">Coach view signs out after 15 minutes without use.</p>
+          <p className="coach-note">{roleTitle(coach.role ?? coach.kind)} · {coach.email}</p>
+          <p className="coach-note">The care team view signs out after 15 minutes without use.</p>
         </Card>
         <Card padding={16} style={{ marginBottom: 16 }}>
           <strong>Phone alerts {alerts ? "are on" : "are off"}</strong>

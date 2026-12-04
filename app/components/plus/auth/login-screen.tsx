@@ -207,7 +207,7 @@ export default function LoginScreen() {
         <SocialAuthButton label={t("sign_in_google")} icon={<GoogleGlyph />} loading={googleBusy} onClick={() => void handleGoogle()} />
         <Gap h={20} />
         <AuthSwitchRow prompt={t("no_account")} action={t("sign_up")} onClick={() => push("/register")} />
-        <AuthSwitchRow prompt="Care team?" action="Coach sign in" onClick={() => push("/coach/signin")} />
+        <AuthSwitchRow prompt="Care team?" action="Care team sign in" onClick={() => push("/coach/signin")} />
         <Gap h={8} />
         <p style={{ margin: 0, textAlign: "center", fontSize: 13, lineHeight: 1.45, color: "rgba(var(--vc-navy-rgb),0.45)" }}>
           {t("agreements")}

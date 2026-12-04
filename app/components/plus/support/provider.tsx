@@ -23,7 +23,9 @@ export function coachFromPro(pro: CareProfessional): Coach {
   };
 }
 
+/** The front desk is shown like the support team: no booking, message only. */
 export function kindFromPro(pro: CareProfessional): ProviderKind {
+  if (pro.discipline === "front_desk") return "admins";
   return pro.discipline === "nutritionist" ? "dietitians" : "coaches";
 }
 
@@ -186,7 +188,9 @@ export function ProviderSheet({
   }, [onClose]);
 
   const licence = (() => {
-    if (pro && !pro.clinician) return <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: navyA(0.7) }}>{t("pro_coach_not_clinician")}</p>;
+    if (pro && !pro.clinician) {
+      return <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: navyA(0.7) }}>{t(pro.discipline === "front_desk" ? "pro_front_desk_note" : "pro_coach_not_clinician")}</p>;
+    }
     if (pro?.council) {
       return (
         <>

@@ -22,6 +22,7 @@ const FILTERS: Array<[string, string]> = [
   ["pharmacist", "care_filter_pharmacists"],
   ["nutritionist", "care_filter_nutritionists"],
   ["coach", "care_filter_coaches"],
+  ["front_desk", "care_filter_front_desk"],
 ];
 const TOPICS: Array<[string, string, React.ReactNode]> = [
   ["food", "care_topic_food", <Reserve key="food" size={20} color="currentColor" />],
@@ -101,8 +102,9 @@ export default function MyCareScreen() {
   const offDuty = inGroup.filter((p) => p.status === "off");
   const dutyTotal = team.onDuty.filter((p) => p.status !== "off").length;
   const connectPro = (p: CareProfessional) => void connect(`pro:${p.id}`, "/api/v1/mobile/care/conversations", { professional_id: p.id });
+  // The front desk takes messages, not visits.
   const line = (p: CareProfessional) => (
-    <ProviderRow key={p.id} coach={coachFromPro(p)} kind={kindFromPro(p)} pro={p} busy={busy === `pro:${p.id}`} onOpen={() => setSheet(p)} onMessage={() => connectPro(p)} onBook={() => book(p)} />
+    <ProviderRow key={p.id} coach={coachFromPro(p)} kind={kindFromPro(p)} pro={p} busy={busy === `pro:${p.id}`} onOpen={() => setSheet(p)} onMessage={() => connectPro(p)} onBook={p.discipline === "front_desk" ? undefined : () => book(p)} />
   );
 
   return (

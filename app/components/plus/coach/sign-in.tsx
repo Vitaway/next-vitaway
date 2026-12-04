@@ -80,7 +80,7 @@ export default function CoachSignInScreen() {
         style={{ display: "flex", flexDirection: "column", flex: 1 }}
       >
         <AuthHeader
-          title={forgot ? "Reset your password" : "Coach sign in"}
+          title={forgot ? "Reset your password" : "Care team sign in"}
           subtitle={
             forgot
               ? sent
@@ -88,7 +88,7 @@ export default function CoachSignInScreen() {
                 : "Enter your care team email and we will email you a link."
               : challenge
                 ? `Enter the code we emailed to ${email.trim()}. If you asked for more than one, use the newest.`
-                : "Use your care team email and password."
+                : "Use the email and password you use for the Vitaway care console."
           }
           error={error}
         />
