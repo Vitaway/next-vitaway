@@ -23,6 +23,10 @@ export type PlusSession = {
   /** Mobile account flags from /login, /signup and /me (storeUserData in Flutter). */
   verified?: boolean;
   needsContact?: boolean;
+  /** Email or Google sign-up with no phone yet (needs_phone from the API). */
+  needsPhone?: boolean;
+  /** The person chose "Skip for now" on the add-phone step; Home keeps a gentle reminder. */
+  phoneSkipped?: boolean;
   hasCompletedProfile?: boolean;
   /** user.organization from the mobile payload (account_details.dart subtitle). */
   organizationName?: string;
@@ -99,6 +103,8 @@ export function loadPlusSession(): PlusSession | null {
       phone: typeof parsed.phone === "string" ? parsed.phone : null,
       verified: typeof parsed.verified === "boolean" ? parsed.verified : undefined,
       needsContact: typeof parsed.needsContact === "boolean" ? parsed.needsContact : undefined,
+      needsPhone: typeof parsed.needsPhone === "boolean" ? parsed.needsPhone : undefined,
+      phoneSkipped: typeof parsed.phoneSkipped === "boolean" ? parsed.phoneSkipped : undefined,
       hasCompletedProfile: typeof parsed.hasCompletedProfile === "boolean" ? parsed.hasCompletedProfile : undefined,
       organizationName: typeof parsed.organizationName === "string" ? parsed.organizationName : undefined,
       organizationDiscount: typeof parsed.organizationDiscount === "number" ? parsed.organizationDiscount : undefined,

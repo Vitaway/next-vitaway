@@ -1922,5 +1922,14 @@
  "sms_instead_sent": "Twohereje kode kuri SMS. Ishobora gufata umunota.",
  "sms_instead_soon": "Tegereza amasegonda make, hanyuma wongere ugerageze.",
  "sms_instead_already": "Kode yamaze koherezwa. Reba ubutumwa bwawe.",
- "sms_instead_failed": "Ntitwabashije kohereza SMS. Gerageza Ongera ohereze kode."
+ "sms_instead_failed": "Ntitwabashije kohereza SMS. Gerageza Ongera ohereze kode.",
+ "add_phone_title": "Ongeraho nimero ya telefoni",
+ "add_phone_body": "Ibyibutsa by'uruzinduko, kode n'inyemezabwishyu biza kuri WhatsApp cyangwa SMS. Ongeraho nimero kugira ngo itsinda rikwitaho rikugereho.",
+ "add_phone_code_body": "Andika kode y'imibare 6 twohereje kuri",
+ "add_phone_send": "Ohereza kode",
+ "add_phone_change": "Koresha indi nimero",
+ "add_phone_done": "Nimero ya telefoni yongeweho",
+ "code_incomplete": "Andika kode yose y'imibare 6",
+ "home_phone_nudge_title": "Ongeraho nimero ya telefoni",
+ "home_phone_nudge_sub": "Kugira ngo ibyibutsa n'itsinda rikwitaho bikugereho kuri WhatsApp cyangwa SMS."
 }

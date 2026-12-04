@@ -777,6 +777,18 @@ export default function HomeScreen() {
             </div>
           </div>
         ) : null}
+        {user?.needs_phone ? (
+          <button type="button" className="vita-tap vh-sos" data-testid="home-phone-nudge" onClick={() => push("/add-phone")} style={{ order: -4, marginBottom: 14, gridColumn: "1 / -1" }}>
+            <span className="vh-sos-ic">
+              <Call size={18} variant="Bold" color="currentColor" />
+            </span>
+            <span className="vh-plan-txt">
+              <span className="vh-plan-title">{t("home_phone_nudge_title")}</span>
+              <span className="vh-plan-sub">{t("home_phone_nudge_sub")}</span>
+            </span>
+            <ArrowRight3 size={18} color="currentColor" />
+          </button>
+        ) : null}
         <PaidBanner onChoose={() => push("/programmes")} style={{ order: -4, marginBottom: 14, gridColumn: "1 / -1" }} />
         <CareFocusTeaser rawConditions={user?.chronic_conditions} userId={user?.id} push={push} style={{ order: -3, marginBottom: 14, gridColumn: "1 / -1" }} />
         <div className="vita-home-main">{sectionNodes.filter((n) => !n.rail).map((n) => n.node)}</div>

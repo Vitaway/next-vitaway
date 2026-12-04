@@ -46,6 +46,7 @@ export type MeUser = {
   other_health_goal?: string | null;
   chronic_conditions?: unknown;
   needs_contact?: boolean;
+  needs_phone?: boolean;
   /** A5: set once the member agrees to the Before-you-chat sheet; null until then. */
   chat_terms_accepted_at?: string | null;
   organization?: { name?: string | null; discount_pct?: number | null } | null;

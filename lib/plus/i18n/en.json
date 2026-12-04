@@ -1919,5 +1919,14 @@
  "sms_instead_sent": "We sent the code by SMS. It can take a minute.",
  "sms_instead_soon": "Give it a few more seconds, then try again.",
  "sms_instead_already": "The code was already sent. Check your messages.",
- "sms_instead_failed": "We could not send the SMS. Try Resend code."
+ "sms_instead_failed": "We could not send the SMS. Try Resend code.",
+ "add_phone_title": "Add your phone number",
+ "add_phone_body": "Visit reminders, codes and receipts come by WhatsApp or SMS. Add a number so your care team can reach you.",
+ "add_phone_code_body": "Enter the 6-digit code we sent to",
+ "add_phone_send": "Send code",
+ "add_phone_change": "Use another number",
+ "add_phone_done": "Phone number added",
+ "code_incomplete": "Please enter the full 6-digit code",
+ "home_phone_nudge_title": "Add your phone number",
+ "home_phone_nudge_sub": "So reminders and your care team can reach you by WhatsApp or SMS."
 }
