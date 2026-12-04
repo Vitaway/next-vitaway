@@ -26,7 +26,7 @@ type LoginPayload = {
   user?: { email?: string; displayName?: string; role?: string; roles?: string[] };
 };
 
-async function request<T>(path: string, init: { method?: string; token?: string; body?: unknown } = {}): Promise<T> {
+async function request<T>(path: string, init: { method?: string; token?: string; body?: unknown; reason?: string } = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${apiBase()}/api/v1${path}`, {
@@ -35,6 +35,8 @@ async function request<T>(path: string, init: { method?: string; token?: string;
         Accept: "application/json",
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+        // A clinical lead opening a client they are not treating must say why (break-glass, audited).
+        ...(init.reason ? { "x-access-reason": init.reason } : {}),
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
       // The member cookie must not travel with staff requests.
@@ -123,7 +125,7 @@ export async function coachConfirmCode(challengeToken: string, code: string): Pr
 }
 
 /** A signed-in call. An ended session is dropped here; the frame then returns to the sign-in. */
-async function signedIn<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
+async function signedIn<T>(path: string, init: { method?: string; body?: unknown; reason?: string }): Promise<T> {
   const session = loadCoachSession();
   if (!session) throw new APIError("Please sign in again.", 401);
   try {
@@ -134,12 +136,19 @@ async function signedIn<T>(path: string, init: { method?: string; body?: unknown
   }
 }
 
-export function coachGet<T>(path: string): Promise<T> {
-  return signedIn<T>(path, {});
+export function coachGet<T>(path: string, options: { reason?: string } = {}): Promise<T> {
+  return signedIn<T>(path, { reason: options.reason });
 }
 
-export function coachSend<T>(path: string, body: unknown = {}, method = "POST"): Promise<T> {
-  return signedIn<T>(path, { method, body });
+/** True when the API refused because the clinical lead has not given a reason for opening this client's record. */
+export function needsAccessReason(error: unknown): boolean {
+  if (!(error instanceof APIError) || error.statusCode !== 403) return false;
+  const code = (error.data as { code?: string } | null | undefined)?.code;
+  return code === "reason_required" || /give a reason/i.test(error.message);
+}
+
+export function coachSend<T>(path: string, body: unknown = {}, method = "POST", options: { reason?: string } = {}): Promise<T> {
+  return signedIn<T>(path, { method, body, reason: options.reason });
 }
 
 /** A private file (meal photo), fetched with the staff token and never from a public link. */

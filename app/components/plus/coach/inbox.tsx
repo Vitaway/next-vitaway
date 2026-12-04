@@ -52,21 +52,35 @@ function PresenceRow() {
   );
 }
 
+const SCOPES: Record<string, string> = { mine: "Mine", discipline: "My discipline", all: "Everyone" };
+
 export default function CoachInbox() {
   const { push } = usePlusPaths();
-  const { data, error, load } = useLive<{ items: InboxItem[] }>("/ehr/care-inbox?scope=mine", 15_000);
+  const [scope, setScope] = useState("mine");
+  const { data, error, load } = useLive<{ items: InboxItem[]; scopes?: string[] }>(`/ehr/care-inbox?scope=${scope}`, 15_000);
+  const scopes = data?.scopes ?? [];
   return (
     <Page>
       <AppBar title="Inbox" back={false} actions={<CoachBell />} />
       <Scroll dock>
         <PresenceRow />
+        {scopes.length > 1 ? (
+          <div className="coach-presence" role="group" aria-label="Which conversations">
+            <span>Show</span>
+            {scopes.map((s) => (
+              <Pill key={s} on={scope === s} onClick={() => setScope(s)}>
+                {SCOPES[s] ?? s}
+              </Pill>
+            ))}
+          </div>
+        ) : null}
         {error && !data ? <ErrorState message={error} onRetry={load} /> : null}
         {!data && !error ? <CenterSpinner label="Loading your chats" /> : null}
-        {data && data.items.length === 0 ? <EmptyState compact title="No chats yet" subtitle="Messages from your clients show here." /> : null}
+        {data && data.items.length === 0 ? <EmptyState compact title="No chats yet" subtitle={scope === "mine" ? "Messages from your clients show here." : "No conversations in this view yet."} /> : null}
         {data?.items.map((item) => {
           const badge = inboxBadge(item);
           return (
-            <Card key={item.id} padding={14} style={{ marginBottom: 10 }} onClick={() => push(`/coach/inbox/${item.id}`)}>
+            <Card key={item.id} padding={14} style={{ marginBottom: 10 }} onClick={() => push(scope === "mine" ? `/coach/inbox/${item.id}` : `/coach/inbox/${item.id}?scope=${scope}`)}>
               <div className="coach-row">
                 <strong>
                   {item.unread ? <i className="coach-dot" aria-label="Unread" /> : null}
