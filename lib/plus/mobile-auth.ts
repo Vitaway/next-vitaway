@@ -1,5 +1,6 @@
 import { APIError } from "@/lib/api/client";
 import { apiBase } from "./auth-api";
+import { mobileAuthUrl } from "./mobile-auth-url";
 import type { PlusSession } from "./session";
 
 /**
@@ -67,9 +68,7 @@ async function call<T = Json>(
   }
   let response: Response;
   try {
-    const url = path.startsWith("/api/") || path.startsWith("http")
-      ? `${apiBase()}${path}`
-      : `${apiBase()}/api/v1/mobile/auth${path.startsWith("/") ? path : `/${path}`}`;
+    const url = mobileAuthUrl(apiBase(), path);
     response = await fetch(url, { method: "POST", headers, body: payload, credentials: "include", signal: controller.signal });
   } catch {
     throw new MobileAuthError("network", 0);
@@ -215,7 +214,7 @@ export async function signup(
 }
 
 export async function googleSignIn(accessToken: string): Promise<PlusSession> {
-  return sessionFromMobilePayload(await call("/auth/google/", { accessToken }));
+  return sessionFromMobilePayload(await call("/google/", { accessToken }));
 }
 
 /** Returns the reset token the next two steps need. Kept in memory only. */
