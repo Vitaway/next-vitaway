@@ -9,7 +9,7 @@ import { useAuthGate } from "@/lib/plus/use-auth-gate";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useT } from "@/lib/plus/i18n";
 import { mobileRequest, MobileApiError } from "@/lib/plus/client/api";
-import { sessionFromMobilePayload } from "@/lib/plus/mobile-auth";
+import { applyMobileUserToSession } from "@/lib/plus/mobile-auth";
 import PlusLoading from "../plus-loading";
 import { ActionButton, useFeedback } from "../ui/vita";
 import { AuthHeader, AuthScreen, AuthTextButton, CodeField, Gap, friendlyAuthError } from "../auth/auth-ui";
@@ -48,7 +48,14 @@ export default function AddPhoneScreen() {
   if (!allowed && current.phoneSkipped !== true) return <PlusLoading label="Opening Vitaway Plus…" />;
 
   const fail = (err: unknown, fallback: string) => {
-    const message = err instanceof MobileApiError && err.status === 0 ? t("network_error") : friendlyAuthError(t, err instanceof Error ? err.message : String(err), fallback);
+    // A 4xx from the API already says what is wrong ("Invalid or expired verification code", "wait a minute"); show it.
+    const apiMessage = err instanceof MobileApiError && err.status >= 400 && err.status < 500 ? err.message.trim() : "";
+    const message =
+      err instanceof MobileApiError && err.status === 0
+        ? t("network_error")
+        : apiMessage && apiMessage.length < 200
+          ? apiMessage
+          : friendlyAuthError(t, err instanceof Error ? err.message : String(err), fallback);
     setError(message);
     toast(message, { error: true });
   };
@@ -84,8 +91,10 @@ export default function AddPhoneScreen() {
     setError(null);
     try {
       const data = await mobileRequest<Record<string, unknown>>("/api/v1/mobile/auth/phone-add-confirm", { method: "POST", body: { phone_number: phone, validation_code: code.trim() } });
-      const fresh = sessionFromMobilePayload({ ...data, token: current.mobileToken });
-      const next = { ...current, ...fresh, token: current.token, verified: current.verified ?? fresh.verified, needsPhone: false, phoneSkipped: false };
+      // The mobile key lives in an HttpOnly cookie, so current.mobileToken is empty after a reload or an app reopen.
+      // The server has already saved the number by now; merge its answer into the session instead of rebuilding one from a token.
+      const fresh = applyMobileUserToSession(current, data);
+      const next = { ...fresh, token: current.token, verified: current.verified ?? fresh.verified, needsPhone: false, phoneSkipped: false };
       completeSignIn(next);
       toast(t("add_phone_done"));
       replace(current.phoneSkipped ? "/home" : nextAuthPath(next));

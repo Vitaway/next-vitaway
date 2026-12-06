@@ -8,7 +8,7 @@ import { useAuthGate } from "@/lib/plus/use-auth-gate";
 import { usePlusPaths } from "@/lib/plus/plus-paths";
 import { useT } from "@/lib/plus/i18n";
 import { mobileRequest, MobileApiError } from "@/lib/plus/client/api";
-import { sessionFromMobilePayload } from "@/lib/plus/mobile-auth";
+import { applyMobileUserToSession } from "@/lib/plus/mobile-auth";
 import PlusLoading from "../plus-loading";
 import { ActionButton, useFeedback } from "../ui/vita";
 import { AuthField } from "../ui/fields";
@@ -66,8 +66,9 @@ export default function AccountDetailsScreen() {
         method: "POST",
         body: { first_name: first.trim(), last_name: last.trim(), email: mail, contact_saved: true },
       });
-      const fresh = sessionFromMobilePayload({ ...data, token: session.mobileToken });
-      const next = { ...session, ...fresh, token: session.token, verified: session.verified ?? fresh.verified, needsContact: false };
+      // The mobile key lives in an HttpOnly cookie, so session.mobileToken is empty after a reload or an app reopen.
+      const fresh = applyMobileUserToSession(session, data);
+      const next = { ...fresh, token: session.token, verified: session.verified ?? fresh.verified, needsContact: false };
       completeSignIn(next);
       replace(nextAuthPath(next));
     } catch (err) {
