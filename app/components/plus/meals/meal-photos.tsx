@@ -29,6 +29,16 @@ import { ILLU_TINT, Illu } from "../ui/vita-icons";
 import { FoodPhoto } from "./food-photo";
 import "./compose.css";
 
+/** Headline for a meal: the foods the AI / coach found ("Lemon, Rice +1"); the meal type (Lunch) only when no food is known yet. */
+function mealHeadline(photo: MealPhoto, language: string, fallback: string): string {
+  const names = (photo.foods ?? [])
+    .map((f) => String((language === "rw" && f.name_rw ? f.name_rw : f.name) ?? "").trim())
+    .filter(Boolean);
+  if (!names.length) return fallback;
+  const short = names.slice(0, 2).map((n) => n.split(",")[0]!.trim());
+  return short.join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
+}
+
 function useMealImage(id: number, thumb?: boolean) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -92,6 +102,7 @@ type NutritionTab = "meals" | "plans" | "reports";
 
 function Nutrition() {
   const t = useT();
+  const { language } = useLanguage();
   const { push, replace } = usePlusPaths();
   // The URL is the source of truth, so a tab can be linked to and survives going back.
   const asked = useSearchParams().get("tab");
@@ -188,8 +199,8 @@ function Nutrition() {
                       <span className={`vita-mc-chip tone-${statusTone(photo.status)}`}>{photo.status_label}</span>
                     </span>
                     <span className="bd">
-                      <b>{t(`meal_type_${photo.meal_type}`)}</b>
-                      <span>{when ? fmtLongDay(when) : ""}</span>
+                      <b>{mealHeadline(photo, language, t(`meal_type_${photo.meal_type}`))}</b>
+                      <span>{[photo.foods?.length ? t(`meal_type_${photo.meal_type}`) : "", when ? fmtLongDay(when) : ""].filter(Boolean).join(" · ")}</span>
                       {photo.review?.note ? (
                         <span className="fb">
                           <Message size={14} color="currentColor" /> {t("meal_photos_has_feedback")}
@@ -442,6 +453,7 @@ export function MealPhotoComposeScreen({ retakeOf }: { retakeOf?: number }) {
 /** One meal photo and any nutritionist feedback — Flutter MealPhotoDetailPage. */
 export function MealPhotoDetailScreen({ id }: { id: number }) {
   const t = useT();
+  const { language } = useLanguage();
   const { push } = usePlusPaths();
   const [photo, setPhoto] = useState<MealPhoto | null>(null);
   const [error, setError] = useState(false);
@@ -497,7 +509,7 @@ export function MealPhotoDetailScreen({ id }: { id: number }) {
           <div className="mrv-info">
             <div className="mrv-card">
               <div className="mrv-head">
-                <h1>{t(`meal_type_${photo.meal_type}`)}</h1>
+                <h1>{mealHeadline(photo, language, t(`meal_type_${photo.meal_type}`))}</h1>
                 <span className={`vita-mc-chip tone-${statusTone(photo.status)}`} style={{ marginTop: 0 }}>{photo.status_label}</span>
               </div>
               {photo.totals?.kcal != null ? (
